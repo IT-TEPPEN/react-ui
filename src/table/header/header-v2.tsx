@@ -30,6 +30,13 @@ interface IPropsTableHeader<T extends DataRecord> {
   columnSelector?: React.ReactNode;
   /** The short page navigation, after the column selector. */
   pageStepper?: React.ReactNode;
+  /** false: no search bar (see the Table prop searchBar). */
+  searchBar?: boolean;
+  /** At the left / right end of the band with the search bar. */
+  toolbarStart?: React.ReactNode;
+  toolbarEnd?: React.ReactNode;
+  /** Marks the headers of editable columns with a pencil. */
+  editableMark?: boolean;
   checkbox?: boolean;
   /** Rows the checkbox in the header checks (see checkbox.selectAll). */
   rows: DataObject<T>[];
@@ -51,6 +58,13 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
   } = useFilter();
   const messages = useMessages();
   const ref = useScrollXRef();
+  const searchBar = props.searchBar !== false;
+  const hasBand =
+    searchBar ||
+    props.toolbarStart != null ||
+    props.toolbarEnd != null ||
+    !!props.columnSelector ||
+    !!props.pageStepper;
 
   useEffect(() => {
     if (ref.current) {
@@ -123,21 +137,44 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
       style={{ maxWidth: props.maxWidth }}
     >
       {/* On a narrow screen the page navigation goes to its own line. */}
-      <div className="py-2 px-2 flex flex-wrap items-stretch gap-2">
-        <div className="flex-1 basis-64 min-w-0">
-          <ConditionSearchBar
-            id={idGenerator.getTableHeaderId()}
-            targets={targets}
-            conditions={conditions}
-            onChangeCondition={onChangeCondition}
-            mode={mode}
-            onChangeMode={setMode}
-            size="small"
-          />
+      {hasBand && (
+        <div className="py-2 px-2 flex flex-wrap items-stretch gap-2">
+          {props.toolbarStart != null && (
+            <div
+              data-teppen-part="toolbar-start"
+              className="shrink-0 flex flex-wrap items-center gap-2"
+            >
+              {props.toolbarStart}
+            </div>
+          )}
+          {searchBar ? (
+            <div className="flex-1 basis-64 min-w-0">
+              <ConditionSearchBar
+                id={idGenerator.getTableHeaderId()}
+                targets={targets}
+                conditions={conditions}
+                onChangeCondition={onChangeCondition}
+                mode={mode}
+                onChangeMode={setMode}
+                size="small"
+              />
+            </div>
+          ) : (
+            // Keeps what follows at the right end.
+            <div className="flex-1" />
+          )}
+          {props.toolbarEnd != null && (
+            <div
+              data-teppen-part="toolbar-end"
+              className="shrink-0 flex flex-wrap items-center gap-2"
+            >
+              {props.toolbarEnd}
+            </div>
+          )}
+          {props.columnSelector}
+          {props.pageStepper}
         </div>
-        {props.columnSelector}
-        {props.pageStepper}
-      </div>
+      )}
 
       <style>{`
           .teppen-no-scrollbar {
@@ -167,6 +204,11 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
                 key={col.key.toString()}
                 keyName={col.key.toString()}
                 label={col.label}
+                // Drawn here on each render of the table, so a new
+                // renderHeader shows (the columns keep calling the latest).
+                content={col.renderHeader?.()}
+                editable={!!props.editableMark && !!col.editable}
+                editableTitle={messages.editableColumn}
                 colWidth={getColumnWidth(col.key as string)}
                 pinnedLeft={getColumn(col.key as string)?.pinnedLeft}
                 lastPinned={getColumn(col.key as string)?.lastPinned}
@@ -184,6 +226,11 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
 interface IPropsHeaderElement {
   keyName: string;
   label?: string;
+  /** Shown in place of the label (renderHeader). */
+  content?: React.ReactNode;
+  /** Marks the column as editable with a pencil. */
+  editable?: boolean;
+  editableTitle?: string;
   colWidth: number;
   /** For a pinned column: its distance from the left edge (px). */
   pinnedLeft?: number;
@@ -222,16 +269,23 @@ const HeaderElement = memo(function HE(props: IPropsHeaderElement) {
         className={`flex justify-between items-center bg-[color:var(--teppen-table-header-bg,#e5e7eb)] text-[color:var(--teppen-table-header-text,#4b5563)] h-[32px]`}
       >
         <div className="px-2" style={{ maxWidth: maxWidthLabel }}>
-          {props.label && (
-            <p
-              className={`text-left font-bold text-nowrap overflow-hidden text-ellipsis`}
-            >
-              {props.label}
-            </p>
+          {props.content != null ? (
+            <div className="flex items-center gap-1 min-w-0 font-bold text-nowrap overflow-hidden">
+              {props.content}
+            </div>
+          ) : (
+            props.label && (
+              <p
+                className={`text-left font-bold text-nowrap overflow-hidden text-ellipsis`}
+              >
+                {props.label}
+              </p>
+            )
           )}
         </div>
 
         <div ref={ref} className="flex items-center w-fit shrink-0 gap-1 px-1">
+          {props.editable && <EditableMark title={props.editableTitle} />}
           {!props.disableSort &&
             props.generateSortButton &&
             props.generateSortButton(props.keyName)}
@@ -248,3 +302,34 @@ const HeaderElement = memo(function HE(props: IPropsHeaderElement) {
     </div>
   );
 });
+
+/**
+ * The pencil in the header of an editable column. Pointing at it tells how
+ * to edit; it does nothing when clicked, so it is not a button.
+ */
+function EditableMark(props: { title?: string }) {
+  return (
+    <span
+      data-teppen-part="editable-mark"
+      role="img"
+      aria-label={props.title}
+      title={props.title}
+      className="inline-grid place-items-center w-4 h-4 text-[color:var(--teppen-table-editable-mark,#6b7280)] cursor-help"
+    >
+      <svg
+        viewBox="0 0 16 16"
+        width="12"
+        height="12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z" />
+        <path d="M10 4l2 2" />
+      </svg>
+    </span>
+  );
+}

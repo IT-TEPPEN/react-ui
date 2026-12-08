@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useColumnValidateContext } from "../../sheet/providers";
 import { CellInput } from "./base-input";
+import { cellAriaLabelOf } from "../../table/column-options";
 import { useEditActionContext } from "../provider";
 import {
   DataObject,
@@ -49,22 +50,34 @@ function normalizeNumberText(text: string) {
 export function NumberCellInput(props: TPropsCellInput) {
   const col = props.col;
   const validate = useColumnValidateContext(col.key);
-  const { endEditing } = useEditActionContext();
+  const { endEditing, setMoveAfterEditing } = useEditActionContext();
   const { markSaved } = useEditFeedback();
   const prevValue = props.row[col.key] as number;
   const [value, setValue] = useState(prevValue.toString());
 
   const updateCellValue = (value: string) => {
     if (col.editable) {
-      col.onCellBlur(col.key, Number(value), props.row, () => {
-        markSaved(props.cell);
-        endEditing();
-      });
+      col.onCellBlur(
+        col.key,
+        Number(value),
+        props.row,
+        () => {
+          markSaved(props.cell);
+          endEditing();
+        },
+        // cancelEditing: the app did not save it (e.g. cancelled in a
+        // confirm dialog). The cell shows its value in rows again.
+        () => {
+          setMoveAfterEditing(null);
+          endEditing();
+        },
+      );
     }
   };
 
   return (
     <CellInput
+      ariaLabel={cellAriaLabelOf(col, props.row)}
       inputMode="decimal"
       value={value}
       onChange={(e) => {

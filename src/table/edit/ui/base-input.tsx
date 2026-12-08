@@ -9,6 +9,8 @@ export function CellInput(props: {
   type?: "text";
   inputMode?: "text" | "decimal";
   value: string | number;
+  /** The input's accessible name (see cellAriaLabel). */
+  ariaLabel?: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur: (e: React.FocusEvent<HTMLInputElement>) => void;
   reset: () => void;
@@ -33,6 +35,7 @@ export function CellInput(props: {
       type={props.type ?? "text"}
       inputMode={props.inputMode}
       autoComplete="off"
+      aria-label={props.ariaLabel}
       value={props.value}
       onChange={props.onChange}
       onBlur={props.onBlur}

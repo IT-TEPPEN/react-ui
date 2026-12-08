@@ -26,7 +26,12 @@ export type TStringCellEditingCondition<T extends DataRecord> =
             key: keyof T,
             value: string,
             current: DataObject<T>,
-            completeEditing: () => void
+            completeEditing: () => void,
+            /**
+             * Ends editing without saving, e.g. when the user cancels a
+             * confirm dialog; the cell shows its value in rows again.
+             */
+            cancelEditing: () => void
           ) => void;
           constraints?: TStringValidateOption;
         }
@@ -46,7 +51,12 @@ export type TNumberCellEditingCondition<T extends DataRecord> =
             key: keyof T,
             value: number,
             current: DataObject<T>,
-            completeEditing: () => void
+            completeEditing: () => void,
+            /**
+             * Ends editing without saving, e.g. when the user cancels a
+             * confirm dialog; the cell shows its value in rows again.
+             */
+            cancelEditing: () => void
           ) => void;
           constraints?: TNumberValidateOption;
         }
@@ -68,7 +78,12 @@ export type TSelectCellEditingCondition<T extends DataRecord> =
             key: keyof T,
             value: string,
             current: DataObject<T>,
-            completeEditing: () => void
+            completeEditing: () => void,
+            /**
+             * Ends editing without saving, e.g. when the user cancels a
+             * confirm dialog; the cell shows its value in rows again.
+             */
+            cancelEditing: () => void
           ) => void;
         }
     );
@@ -102,6 +117,18 @@ export type TCellSortValue = string | number | Date | null | undefined;
 export type TColumnProperty<T extends DataRecord> = {
   key: keyof T;
   label?: string;
+  /**
+   * What the column's header shows, in place of `label`: for example the
+   * label with an icon that explains the column. `label` is still used as
+   * the column's name in the search bar, the column selector, messages and
+   * for screen readers, so set it too.
+   */
+  renderHeader?: () => React.ReactNode;
+  /**
+   * The accessible name of the cell's input for a row, e.g.
+   * `(row) => row.name + "さんの所属"`. Defaults to `label`.
+   */
+  cellAriaLabel?: (row: DataObject<T>) => string;
   /**
    * true turns sorting off for the column. A read-only column with render is
    * not sorted unless this is set to false (it is sorted by its value in
@@ -295,6 +322,34 @@ export type TPropsTable<T extends DataRecord> = {
    * search bar. "bottom": only the one under the table.
    */
   paginationPosition?: "both" | "bottom";
+  /**
+   * Shown at the left / right end of the band with the search bar, e.g. tabs
+   * that switch what is shown, or "add" and "export" buttons.
+   */
+  toolbarStart?: React.ReactNode;
+  toolbarEnd?: React.ReactNode;
+  /**
+   * false hides the search bar, for a small table. Conditions given in
+   * initialCondition still apply. The band stays when it has something else
+   * to show (toolbarStart / toolbarEnd, the column selector, the page
+   * navigation).
+   */
+  searchBar?: boolean;
+  /**
+   * false shows every row and no page navigation (the rows shown, page
+   * numbers, rows per page). "auto" hides the navigation while the rows fit
+   * in one page, with the count in use and with every choice of
+   * rowCountPerPageOptions. Defaults to true.
+   */
+  pagination?: boolean | "auto";
+  /**
+   * How editable columns are marked.
+   * - header (default true): a pencil in the header of an editable column;
+   *   pointing at it tells how to edit.
+   * - cell (default false): when a cell of an editable column is selected,
+   *   "ダブルクリック・F2・入力で編集" is shown under it for a moment.
+   */
+  editableHint?: { header?: boolean; cell?: boolean };
   /**
    * Shows a button next to the search bar that lets the user choose which
    * columns are shown. Columns with `disableHide` are always shown.

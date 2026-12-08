@@ -44,3 +44,21 @@ export function filterValueOf<T extends DataRecord>(
 ): unknown {
   return col.filterValue ? col.filterValue(row) : row[col.key];
 }
+
+/**
+ * The accessible name of a cell's input: the column's cellAriaLabel for the
+ * row, or its label (its key when it has none).
+ */
+export function cellAriaLabelOf<T extends DataRecord>(
+  col: TTableColumn<T>,
+  row: DataObject<T> | undefined
+): string {
+  if (row && col.cellAriaLabel) {
+    try {
+      return col.cellAriaLabel(row);
+    } catch {
+      // Fall back to the label.
+    }
+  }
+  return col.label ?? String(col.key);
+}

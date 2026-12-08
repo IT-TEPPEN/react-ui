@@ -10,6 +10,8 @@ import { setEditorInitialValue } from "../editor-input";
 import { useScrollXPosition } from "../../header/x-scroll-position";
 import { measureCell } from "../../range/measure";
 import { useEditFeedback } from "../../edit/feedback";
+import { cellAriaLabelOf } from "../../table/column-options";
+import { useShownRows } from "../../shown-rows/provider";
 
 /**
  * A hidden input placed over the selected cell that holds the focus while a
@@ -30,6 +32,7 @@ export function KeyCatcher() {
   const { startEditing } = useEditActionContext();
   const { showReadOnly } = useEditFeedback();
   const cols = useColumnsContext();
+  const shownRows = useShownRows();
   const ref = useRef<HTMLInputElement>(null);
   const [isComposing, setIsComposing] = useState(false);
   // Re-measure while scrolling sideways: pinned cells stay put.
@@ -59,7 +62,7 @@ export function KeyCatcher() {
     <input
       ref={ref}
       {...{ [KEY_CATCHER_ATTRIBUTE]: "" }}
-      aria-label={col?.label ?? String(col?.key ?? "")}
+      aria-label={col ? cellAriaLabelOf(col, shownRows.current[range.start.rowIndex]) : ""}
       autoComplete="off"
       tabIndex={-1}
       className={`absolute z-10 px-2 text-[color:var(--teppen-table-text,#111827)] outline-none ${
