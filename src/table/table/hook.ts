@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useRef } from "react";
-import { DataObject, DataRecord, TPropsTable, TTableColumn } from "./type";
+import { DataObject, DataRecord, TPropsTable } from "./type";
 import { useColumnVisibility } from "../column-visibility";
 import { usePageContext } from "../pagenation/providers";
-import { useCheckboxStatusContext } from "../checkbox/provider";
 import {
   useSortActionContext,
   useSortStateContext,
   useSortTimingContext,
 } from "../sort/provider";
-import { useTablePropertyActionContext } from "../table-property/provider";
 import { useFilterFunctions, useFilterState } from "../filter-v2/context";
 import { fromCondition } from "../filter-v2/public";
 import { buildKeywordTextGetter } from "../filter-v2/keyword";
 import { filterValueOf } from "./column-options";
 import { useColumnsWidthState } from "../header";
-import { useShownRows } from "../shown-rows/provider";
 
-export function useTable<T extends DataRecord>(
-  props: TPropsTable<T>,
-  visibleCols: TTableColumn<T>[] = props.cols
-) {
+/**
+ * Which rows Table shows, from every row: filtered, sorted and paged in the
+ * browser. Also tells the app about the condition (onConditionChange).
+ */
+export function useClientRows<T extends DataRecord>(props: TPropsTable<T>) {
   const { hiddenKeys } = useColumnVisibility();
   const { filter } = useFilterFunctions();
   const { sort, updatedData } = useSortActionContext();
@@ -34,10 +32,6 @@ export function useTable<T extends DataRecord>(
     current: currentPage,
   } = usePageContext();
   const { committedWidths } = useColumnsWidthState();
-  const { dispatchCheckboxStatus } = useCheckboxStatusContext();
-  const shownRows = useShownRows();
-  const { setMaxDisplayColCount, setMaxDisplayRowCount } =
-    useTablePropertyActionContext();
 
   // The latest cols, read when sorting or filtering runs. Kept in a ref so
   // that cols defined inline (a new array and new functions on every
@@ -73,25 +67,6 @@ export function useTable<T extends DataRecord>(
   useEffect(() => {
     setRowCount(filteredRows.length);
   }, [filteredRows.length]);
-
-  const checkBoxes = useMemo(() => {
-    if (!props.checkbox) {
-      return [];
-    }
-
-    return props.rows.filter((row) => props.checkbox?.checked(row));
-  }, [props.checkbox, props.rows]);
-
-  // Checked again on every render (checked may read app state), but only
-  // passed on when other rows are checked, so the checkboxes are not all
-  // drawn again for nothing.
-  const checkedIdsKey = JSON.stringify(checkBoxes.map((row) => row.id));
-  useEffect(() => {
-    dispatchCheckboxStatus({
-      type: "SET",
-      payload: { checkedRecords: checkBoxes },
-    });
-  }, [checkedIdsKey]);
 
   // For each sort condition, what to compare: the column's sortValue if it
   // has one; for select columns the labels shown, not the stored values.
@@ -186,37 +161,6 @@ export function useTable<T extends DataRecord>(
   );
 
   const pageRowIds = useMemo(() => pageRows.map((row) => row.id), [pageRows]);
-  const pageRowIdSets = useMemo(() => new Set(pageRowIds), [pageRowIds]);
-
-  // Rows on the current page by id. `data` is the row object passed in
-  // through props, so callbacks receive it unchanged (Date values stay Date).
-  const rowMaps = useMemo(
-    () =>
-      props.rows
-        .filter((row) => pageRowIdSets.has(row.id))
-        .reduce(
-          (acc, row) => {
-            acc[row.id] = { data: row };
-            return acc;
-          },
-          {} as { [id: string | number]: { data: DataObject<T> } }
-        ),
-    [props.rows, pageRowIdSets]
-  );
-
-  useEffect(() => {
-    setMaxDisplayColCount(visibleCols.length);
-  }, [visibleCols.length]);
-
-  useEffect(() => {
-    setMaxDisplayRowCount(pageRowIds.length);
-  }, [pageRowIds.length]);
-
-  // The rows copy and paste work on, in the order shown.
-  useEffect(() => {
-    shownRows.current = pageRowIds.map((id) => rowMaps[id].data);
-  }, [rowMaps]);
-
   // Rows the checkbox in the header checks (checkbox.selectAll). Sorting and
   // paging keep row objects from when they ran, so give the current ones.
   const selectAll = props.checkbox?.selectAll ?? "all";
@@ -228,10 +172,5 @@ export function useTable<T extends DataRecord>(
     return scope.map((row) => current.get(row.id) ?? row);
   }, [selectAll, props.rows, pageRows, sortedRows]);
 
-  return {
-    selectAllRows,
-    cols: visibleCols,
-    rowMaps,
-    pageRowIds,
-  };
+  return { selectAllRows, pageRowIds };
 }
