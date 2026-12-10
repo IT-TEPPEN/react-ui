@@ -178,7 +178,7 @@ export function OptionsArea() {
   return (
     <div
       id={"ReactUI:SelectBox:OptionsArea"}
-      className="absolute min-w-fit max-h-[40vh] overflow-auto border border-[color:var(--teppen-table-control-border,#d1d5db)] z-10"
+      className="absolute min-w-fit max-h-[40vh] overflow-auto border border-[color:var(--teppen-table-control-border,#d1d5db)] z-10 bg-[color:var(--teppen-table-bg,#ffffff)]"
       style={position}
     >
       {state.options.map((option) => (
