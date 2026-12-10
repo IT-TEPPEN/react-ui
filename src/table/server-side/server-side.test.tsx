@@ -245,3 +245,16 @@ test("cells can still be selected and copied", () => {
   });
   expect(writeText).toHaveBeenCalledWith("ログイン");
 });
+
+test("loaded rows added after the shown ones keep the selected cell", () => {
+  const { rerender } = renderTable({ hasMore: true });
+  act(() => {
+    fireEvent.mouseDown(document.getElementById("ReactUI:Table:S:Cell-1-2")!);
+    fireEvent.mouseUp(document);
+    jest.advanceTimersByTime(50);
+  });
+  const frame = () => document.querySelector('[data-teppen-part="selection"]');
+  expect(frame()).not.toBeNull();
+  rerender({ rows: makeRows(0, 10), hasMore: true });
+  expect(frame()).not.toBeNull();
+});

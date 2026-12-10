@@ -936,7 +936,7 @@ How it differs from `Table`:
 - Responses can arrive out of order when the user changes the conditions quickly. Keep only the response for the latest query, as in the example (or cancel the older request with an `AbortController`).
 - Columns can be sorted only with `sortable: true`, and appear in the search bar only with `filterOperators`, which also limits the conditions offered (see [filterOperators](#filteroperators-column)). Only the server knows what it can do, so nothing is offered unless the column says so. With nothing to search by, there is no search bar.
 - `keywordSearch` lets the user type a word and press Enter to search every column: a filter `{ key: "*", operator: "like", value }`.
-- `hasMore` shows "さらに読み込む" / "Load more" under the rows; `onLoadMore` is called when it is pressed. Add the new rows after the loaded ones. While `loadingMore` is set, the button waits and the rows stay as they are, as do the open row details and the selected cells.
+- `hasMore` shows "さらに読み込む" / "Load more" under the rows; `onLoadMore` is called when it is pressed. Add the new rows after the loaded ones. While `loadingMore` is set, the button waits and the rows stay as they are. The new rows come after the loaded ones, so the place being read and the open row details do not move.
 - `loading` works as in `Table`: "読み込み中…" with no rows, a light veil over the rows while they are loaded again.
 - With no rows, "条件に一致するデータがありません" is shown when there are conditions, otherwise `noDataMessage`.
 - `initialCondition` takes `filters`, `filterMode`, `sorts`, `columnWidths` and `hiddenColumns`. `onConditionChange` reports the same, whenever one changes, to save the view; fetch with `onQueryChange`.
