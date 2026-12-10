@@ -8,7 +8,14 @@ import {
   TStringValidateOption,
 } from "../libs/generate-validate-function";
 
-export type DataRecord = Record<string, string | number | Date>;
+/**
+ * A row's values. Besides text, numbers and dates, a value can be null
+ * (blank: shown empty, matched by the "blank" conditions, sorted last), a
+ * boolean (sorted false, true) or any other value such as an object; an
+ * object is shown with the column's render and sorted / filtered with
+ * sortValue / filterValue.
+ */
+export type DataRecord = Record<string, unknown>;
 
 export type DataObject<T extends DataRecord> = T & {
   id: number | string;
@@ -256,13 +263,26 @@ type TPaginationCondition = {
   page?: number;
 };
 
+/** The second argument of onClickRow: the clicked row's details. */
+export type TRowDetailControl = {
+  /** Whether the row's details are open. */
+  isOpen: boolean;
+  /** Opens or closes them (does nothing for a row without details). */
+  toggle: () => void;
+};
+
 export type TPropsTable<T extends DataRecord> = {
   id?: string;
   cols: TTableColumn<T>[];
   rows: DataObject<T>[];
   maxHeight?: string;
   maxWidth?: string;
-  onClickRow?: (row: DataObject<T>) => void;
+  /**
+   * Called on a click on a row outside the cells' text (a click on the text
+   * selects the cell). With renderRowDetail, the second argument opens and
+   * closes the row's details: `(row, { toggleDetail }) => toggleDetail()`.
+   */
+  onClickRow?: (row: DataObject<T>, detail: TRowDetailControl) => void;
   onUpdateRow?: (newRow: DataObject<T>, oldRow: DataObject<T>) => void;
   initialCondition?: {
     sort?: { key: string; asc?: boolean };
@@ -350,6 +370,23 @@ export type TPropsTable<T extends DataRecord> = {
    *   "ダブルクリック・F2・入力で編集" is shown under it for a moment.
    */
   editableHint?: { header?: boolean; cell?: boolean };
+  /**
+   * Content shown under a row when it is opened, e.g. the details of an
+   * operation. With it, each row gets a button at its left edge that opens
+   * and closes it. Several rows can be open at once; open rows are kept by
+   * id (e.g. when more rows are loaded or the same rows are loaded again)
+   * and closed when their row is no longer in rows.
+   */
+  renderRowDetail?: (row: DataObject<T>) => React.ReactNode;
+  /** Which rows can be opened (default: every row). */
+  hasRowDetail?: (row: DataObject<T>) => boolean;
+  /**
+   * The ids of the open rows, to control them from the app (e.g. to open
+   * one from outside the table). Without it the table keeps them itself.
+   */
+  expandedRowIds?: (string | number)[];
+  /** Called with the ids of the open rows when the user opens or closes one. */
+  onExpandedChange?: (ids: (string | number)[]) => void;
   /**
    * Shows a button next to the search bar that lets the user choose which
    * columns are shown. Columns with `disableHide` are always shown.

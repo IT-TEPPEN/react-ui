@@ -5,7 +5,7 @@ import { useRangeReducer } from "./hooks";
 import { useTablePropertyStateContext } from "../table-property/provider";
 import { useTableIdGenerator } from "../id";
 import { useScrollXPosition } from "../header/x-scroll-position";
-import { measureRange } from "./measure";
+import { measureRangeParts } from "./measure";
 import { useColumnsContext } from "../sheet/providers";
 
 const RangeStateContext = createContext<TRangeStateContext>({
@@ -78,7 +78,7 @@ export function TestRange(props: { isCopied?: boolean }) {
         IdGenerator.getTableCellId({
           rowIndex: state.end.rowIndex,
           columnIndex: state.end.colIndex,
-        })
+        }),
       );
 
       if (endElement) {
@@ -102,7 +102,9 @@ export function TestRange(props: { isCopied?: boolean }) {
     start.rowIndex === end.rowIndex &&
     start.colIndex === end.colIndex &&
     !cols[start.colIndex]?.editable;
-  const rangeBox = measureRange(IdGenerator, start, end) ?? state.rangeBox;
+  const rangeBoxes = measureRangeParts(IdGenerator, start, end) ?? [
+    state.rangeBox,
+  ];
 
   const clickboxPoint = {
     x: start.xEnd < end.xEnd ? end.xEnd : start.xEnd,
@@ -111,24 +113,25 @@ export function TestRange(props: { isCopied?: boolean }) {
 
   return (
     <>
-      <div
-        data-teppen-part="selection"
-        data-read-only={readOnly ? "" : undefined}
-        className={`absolute z-[3] border ${
-          readOnly
-            ? "border-[color:var(--teppen-table-selection-readonly-border,#6b7280)]"
-            : "border-[color:var(--teppen-table-selection-border,#2459d6)] bg-[color:var(--teppen-table-selection-bg,rgb(36_89_214/0.08))]"
-        } ${
-          props.isCopied ? "border-dashed" : "border-solid"
-        }`}
-        style={{
-          top: rangeBox.top,
-          left: rangeBox.left,
-          width: rangeBox.width,
-          height: rangeBox.height,
-          pointerEvents: "none",
-        }}
-      ></div>
+      {rangeBoxes.map((rangeBox, i) => (
+        <div
+          key={i}
+          data-teppen-part="selection"
+          data-read-only={readOnly ? "" : undefined}
+          className={`absolute z-[3] border ${
+            readOnly
+              ? "border-[color:var(--teppen-table-selection-readonly-border,#6b7280)]"
+              : "border-[color:var(--teppen-table-selection-border,#2459d6)] bg-[color:var(--teppen-table-selection-bg,rgb(36_89_214/0.08))]"
+          } ${props.isCopied ? "border-dashed" : "border-solid"}`}
+          style={{
+            top: rangeBox.top,
+            left: rangeBox.left,
+            width: rangeBox.width,
+            height: rangeBox.height,
+            pointerEvents: "none",
+          }}
+        ></div>
+      ))}
       {/* <div
         className="absolute bg-gray-700"
         style={{

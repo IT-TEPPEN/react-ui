@@ -16,6 +16,8 @@ export function ColumnsWidthProvider(props: {
   initialWidths?: { [key: string]: number };
   /** Whether rows have a checkbox column (pinned with pinned columns). */
   checkbox?: boolean;
+  /** Whether rows have an open / close column (renderRowDetail), at the left. */
+  expander?: boolean;
 }) {
   const cols = useMemo(
     () =>
@@ -25,12 +27,14 @@ export function ColumnsWidthProvider(props: {
         minWidth: col.minWidth,
         pinned: col.pinned,
       })),
-    [props.cols]
+    [props.cols],
   );
   const { state, action } = useColumnsWidthReducer(
     cols,
     props.initialWidths,
-    props.checkbox ? CHECKBOX_COLUMN_WIDTH : 0
+    // The columns before the app's columns: open / close, then checkbox.
+    (props.expander ? EXPANDER_COLUMN_WIDTH : 0) +
+      (props.checkbox ? CHECKBOX_COLUMN_WIDTH : 0),
   );
 
   return (
@@ -53,7 +57,11 @@ function escapeCssString(value: string) {
  * the same page do not affect each other, and cells rendered later (e.g.
  * after changing pages) get their width automatically.
  */
-export function ColumnsWidthStyle(props: { scopeId: string }) {
+export function ColumnsWidthStyle(props: {
+  scopeId: string;
+  /** Whether there is an open / close column (left of the checkbox column). */
+  expander?: boolean;
+}) {
   const { columns, checkboxPinned, pinnedWidth } = useColumnsWidthState();
   const scope = `[id="${escapeCssString(props.scopeId)}"]`;
 
@@ -70,11 +78,20 @@ export function ColumnsWidthStyle(props: { scopeId: string }) {
 
   // The checkbox column keeps its width like the other columns (without
   // min/max-width a wide table squeezed it), and is pinned with them.
-  const checkboxWidth = `width:${CHECKBOX_COLUMN_WIDTH}px;min-width:${CHECKBOX_COLUMN_WIDTH}px;max-width:${CHECKBOX_COLUMN_WIDTH}px;`;
+  const fixedWidth = (w: number) =>
+    `width:${w}px;min-width:${w}px;max-width:${w}px;`;
+  const expanderWidth = props.expander ? EXPANDER_COLUMN_WIDTH : 0;
   rules.push(
-    `${scope} .table-col-checkbox{${checkboxWidth}${
+    `${scope} .table-col-expander{${fixedWidth(EXPANDER_COLUMN_WIDTH)}${
       checkboxPinned ? `position:sticky;left:0;${PINNED_CELL}` : ""
-    }}`
+    }}`,
+  );
+  rules.push(
+    `${scope} .table-col-checkbox{${fixedWidth(CHECKBOX_COLUMN_WIDTH)}${
+      checkboxPinned
+        ? `position:sticky;left:${expanderWidth}px;${PINNED_CELL}`
+        : ""
+    }}`,
   );
   if (pinnedWidth > 0) {
     // Keyboard moves scroll a cell into view clear of the pinned columns.
@@ -86,6 +103,8 @@ export function ColumnsWidthStyle(props: { scopeId: string }) {
 
 /** Width of the checkbox column (w-8). */
 export const CHECKBOX_COLUMN_WIDTH = 32;
+/** Width of the open / close column (renderRowDetail). */
+export const EXPANDER_COLUMN_WIDTH = 32;
 
 // Pinned cells cover the cells scrolling under them.
 const PINNED_CELL =

@@ -15,6 +15,7 @@ import { normalizeForSearch } from "../../../share/text/normalize";
 import { IIndex } from "../../range/type";
 import { useEditFeedback } from "../feedback";
 import { cellAriaLabelOf } from "../../table/column-options";
+import { valueText } from "../../lib/value";
 import { TMoveAfterEditing } from "../provider";
 
 type TPropsCellInput = {
@@ -38,7 +39,8 @@ export function SelectCellInput(props: TPropsCellInput) {
   const col = props.col;
   const { endEditing, setMoveAfterEditing } = useEditActionContext();
   const { markSaved } = useEditFeedback();
-  const prevValue = props.row[col.key] as string;
+  // A blank cell (null) counts as "".
+  const prevValue = valueText(props.row[col.key]);
   const allowEmpty = col.editable ? col.allowEmpty : false;
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);

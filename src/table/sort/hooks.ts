@@ -2,9 +2,12 @@ import { useCallback, useMemo, useReducer } from "react";
 import { TReturnSortReducer, TSortKey, TSortReducer } from "./types";
 import { DataObject, DataRecord } from "../table/type";
 import { compareText } from "../../share/text/normalize";
+import { isStructured } from "../lib/value";
 
+/** Values that stay at the end: no value, and objects (see sortValue). */
 function isEmpty(value: unknown): boolean {
   return (
+    isStructured(value) ||
     value === null ||
     value === undefined ||
     value === "" ||
@@ -13,9 +16,13 @@ function isEmpty(value: unknown): boolean {
   );
 }
 
-/** Numbers and dates by value; text in Japanese order ("2" before "10"). */
+/**
+ * Numbers and dates by value, false before true; text in Japanese order
+ * ("2" before "10").
+ */
 function compareValues(a: unknown, b: unknown): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
+  if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
   if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
   return compareText(String(a), String(b));
 }

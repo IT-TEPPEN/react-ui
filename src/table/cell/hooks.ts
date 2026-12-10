@@ -4,6 +4,7 @@ import { useColumnsContext } from "../sheet/providers";
 import { DataObject, DataRecord, TColumnType } from "../table/type";
 import { useRangeActionContext } from "../range/provider";
 import { useTableIdGenerator } from "../id";
+import { isBlank, isStructured, valueText, warnStructuredValue } from "../lib/value";
 
 export function useCell(id: string, row: DataObject<DataRecord>) {
   const IdGenerator = useTableIdGenerator();
@@ -18,8 +19,15 @@ export function useCell(id: string, row: DataObject<DataRecord>) {
     col.type === "select"
       ? col.options?.find((op) => op.value === value)?.label ?? ""
       : col.type === "date" || col.type === "datetime"
-      ? col.render(value instanceof Date ? value : new Date(value))
-      : (value as string | number);
+      ? isBlank(value)
+        ? "" // not render(new Date(null)), which is 1970-01-01
+        : col.render(value instanceof Date ? value : new Date(value as string))
+      : valueText(value);
+
+  // An object needs render to be shown.
+  if (isStructured(value) && !(!col.editable && "render" in col && col.render)) {
+    warnStructuredValue(String(col.key));
+  }
 
   const render = "render" in col ? col.render : undefined;
   const component = useMemo(() => {

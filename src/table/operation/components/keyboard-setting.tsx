@@ -36,6 +36,15 @@ export function KeyboardSetting(options?: { enableDeprecatedCopy?: boolean }) {
         return;
       }
 
+      // Keys in an open row's details (buttons, inputs the app put there)
+      // are theirs, not the selected cells'.
+      if (
+        e.target instanceof Element &&
+        e.target.closest('[data-teppen-part="row-detail"]')
+      ) {
+        return;
+      }
+
       // The selection is read with getSelection, not range.isSelecting, so a
       // key pressed right after another (e.g. Delete after Shift+Arrow) sees
       // the selection that key made, before the table is drawn again.

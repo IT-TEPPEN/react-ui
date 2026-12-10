@@ -3,6 +3,7 @@
 import { useTable } from "./hook";
 import { TableHeaderElement } from "../header/header";
 import {
+  DataObject,
   DataRecord,
   TConditionalFormatting,
   TPropsTable,
@@ -48,7 +49,7 @@ import { useFilterState } from "../filter-v2/context";
 import { MESSAGES } from "../locale/messages";
 import { toCondition } from "../filter-v2/public";
 import { Condition } from "../../search-bar";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useStableCallback, useStableColumns } from "./stable-columns";
 import {
   ColumnSelector,
@@ -61,6 +62,7 @@ import { useRangeActionContext } from "../range/provider";
 import { useShowFirstRow } from "../pagenation/use-show-first-row";
 import { usePageContext } from "../pagenation/providers";
 import { EditableCellHint } from "../edit/feedback";
+import { DetailRow, useExpandedRows } from "../sheet/row-detail";
 
 export default function Table<T extends DataRecord>(props: TPropsTable<T>) {
   const pagination =
@@ -119,6 +121,7 @@ export default function Table<T extends DataRecord>(props: TPropsTable<T>) {
               cols={cols as TTableColumn<DataRecord>[]}
               initialWidths={props.initialCondition?.columnWidths}
               checkbox={!!props.checkbox}
+              expander={!!props.renderRowDetail}
             >
               <FilterProvider
                 initialConditions={initialFilters}
@@ -203,7 +206,7 @@ function BaseTable<T extends DataRecord>(
   );
   const untyped = props as unknown as TPropsTable<DataRecord>;
   // Only called on a click, so a new function need not redraw the rows.
-  const onClickRow = useStableCallback(untyped.onClickRow);
+  const onClickRowProp = useStableCallback(untyped.onClickRow);
   const { hiddenKeys } = useColumnVisibility();
   const { reset: resetRange } = useRangeActionContext();
 
@@ -227,6 +230,41 @@ function BaseTable<T extends DataRecord>(
   const IdGenerator = useTableIdGenerator();
   const generateSortButton = useGenerateSortButton();
   useShowFirstRow(IdGenerator.getTableId());
+
+  // Rows opened to show renderRowDetail, kept by id.
+  const hasDetail = !!props.renderRowDetail;
+  const hasRowDetail = untyped.hasRowDetail;
+  const {
+    openIds,
+    toggle: toggleDetail,
+    isOpen: isDetailOpen,
+  } = useExpandedRows({
+    rows: untyped.rows,
+    controlled: props.expandedRowIds,
+    onChange: props.onExpandedChange,
+  });
+  // onClickRow gets the row's details to open them on a click on the row.
+  const latestDetail = useRef({ hasDetail, hasRowDetail });
+  latestDetail.current = { hasDetail, hasRowDetail };
+  const onClickRow = useMemo(
+    () =>
+      onClickRowProp &&
+      ((row: DataObject<DataRecord>) => {
+        const { hasDetail, hasRowDetail } = latestDetail.current;
+        const canOpen = hasDetail && (!hasRowDetail || hasRowDetail(row));
+        onClickRowProp(row, {
+          isOpen: canOpen && isDetailOpen(row.id),
+          toggle: () => {
+            if (canOpen) toggleDetail(row.id);
+          },
+        });
+      }),
+    [onClickRowProp]
+  );
+  const detailId = (rowId: string | number) =>
+    `${IdGenerator.getTableId()}:Detail-${rowId}`;
+  const allColumnCount =
+    cols.length + (props.checkbox ? 1 : 0) + (hasDetail ? 1 : 0);
 
   const page = usePageContext();
   const { setPerPage } = page;
@@ -276,12 +314,16 @@ function BaseTable<T extends DataRecord>(
           toolbarEnd={props.toolbarEnd}
           editableMark={props.editableHint?.header !== false}
           checkbox={!!props.checkbox}
+          expander={hasDetail}
           rows={selectAllRows}
           maxWidth={props.maxWidth}
           generateSortButton={generateSortButton}
         />
 
-        <ColumnsWidthStyle scopeId={IdGenerator.getTableId()} />
+        <ColumnsWidthStyle
+          scopeId={IdGenerator.getTableId()}
+          expander={hasDetail}
+        />
         <SelectBoxProvider>
           <Frame
             overlay={
@@ -305,6 +347,7 @@ function BaseTable<T extends DataRecord>(
             <table className={`table`}>
               <thead>
                 <tr>
+                  {hasDetail && <th className="p-px"></th>}
                   {props.checkbox && <th className="p-px"></th>}
                   {cols.map((col) => (
                     <TableHeaderElement
@@ -317,10 +360,7 @@ function BaseTable<T extends DataRecord>(
               <tbody>
                 {pageRowIds.length === 0 && (
                   <tr>
-                    <td
-                      colSpan={cols.length + (props.checkbox ? 1 : 0)}
-                      className="px-px py-5"
-                    >
+                    <td colSpan={allColumnCount} className="px-px py-5">
                       <div
                         className="text-center font-bold text-lg"
                         role={props.loading ? "status" : undefined}
@@ -331,20 +371,36 @@ function BaseTable<T extends DataRecord>(
                   </tr>
                 )}
                 {pageRowIds.map((rowId, i) => (
-                  <Row
-                    key={rowId}
-                    existCheckbox={!!props.checkbox}
-                    rowIndex={i}
-                    row={rowMaps[rowId].data}
-                    cols={cols as TTableColumn<DataRecord>[]}
-                    onClickRow={onClickRow}
-                    applyRowFormatting={untyped.applyRowFormatting}
-                    conditionalFormattingString={generateFormattingString(
-                      rowMaps[rowId].data,
-                      cols as TTableColumn<DataRecord>[],
-                      props.conditionalFormattings as TConditionalFormatting<DataRecord>[]
+                  <Fragment key={rowId}>
+                    <Row
+                      existCheckbox={!!props.checkbox}
+                      onToggleDetail={hasDetail ? toggleDetail : undefined}
+                      detailOpen={openIds.has(rowId)}
+                      detailEnabled={
+                        hasRowDetail ? hasRowDetail(rowMaps[rowId].data) : true
+                      }
+                      detailId={detailId(rowId)}
+                      rowIndex={i}
+                      row={rowMaps[rowId].data}
+                      cols={cols as TTableColumn<DataRecord>[]}
+                      onClickRow={onClickRow}
+                      applyRowFormatting={untyped.applyRowFormatting}
+                      conditionalFormattingString={generateFormattingString(
+                        rowMaps[rowId].data,
+                        cols as TTableColumn<DataRecord>[],
+                        props.conditionalFormattings as TConditionalFormatting<DataRecord>[]
+                      )}
+                    />
+                    {hasDetail && openIds.has(rowId) && (
+                      <DetailRow
+                        id={detailId(rowId)}
+                        scrollId={IdGenerator.getTableId()}
+                        colSpan={allColumnCount}
+                      >
+                        {untyped.renderRowDetail!(rowMaps[rowId].data)}
+                      </DetailRow>
                     )}
-                  />
+                  </Fragment>
                 ))}
               </tbody>
             </table>

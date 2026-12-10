@@ -5,6 +5,7 @@ import { TReturnCopyReducer } from "./types";
 import { useColumnsContext } from "../sheet/providers";
 import { useShownRows } from "../shown-rows/provider";
 import { formatDateForCopy, formatDatetimeForCopy } from "./format";
+import { valueText } from "../lib/value";
 
 export function useCopyReducer(): TReturnCopyReducer {
   const [copiedAt, setCopiedAt] = useState<Date>();
@@ -23,12 +24,12 @@ export function useCopyReducer(): TReturnCopyReducer {
       const copiedData = shownRows.current
         .slice(bounds.start.rowIndex, bounds.end.rowIndex + 1)
         .map((row) => {
-          const copiedRow: (string | number | Date)[] = [];
+          const copiedRow: string[] = [];
           for (let i = bounds.start.colIndex; i <= bounds.end.colIndex; i++) {
             const col = cols[i];
 
             if (col.type == "number" || col.type == "string") {
-              copiedRow.push(row[col.key]);
+              copiedRow.push(valueText(row[col.key]));
               continue;
             } else if (col.type == "select") {
               const value = row[col.key];
