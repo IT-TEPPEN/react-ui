@@ -27,14 +27,14 @@ export function ColumnsWidthProvider(props: {
         minWidth: col.minWidth,
         pinned: col.pinned,
       })),
-    [props.cols]
+    [props.cols],
   );
   const { state, action } = useColumnsWidthReducer(
     cols,
     props.initialWidths,
     // The columns before the app's columns: open / close, then checkbox.
     (props.expander ? EXPANDER_COLUMN_WIDTH : 0) +
-      (props.checkbox ? CHECKBOX_COLUMN_WIDTH : 0)
+      (props.checkbox ? CHECKBOX_COLUMN_WIDTH : 0),
   );
 
   return (
@@ -84,15 +84,31 @@ export function ColumnsWidthStyle(props: {
   rules.push(
     `${scope} .table-col-expander{${fixedWidth(EXPANDER_COLUMN_WIDTH)}${
       checkboxPinned ? `position:sticky;left:0;${PINNED_CELL}` : ""
-    }}`
+    }}`,
   );
   rules.push(
     `${scope} .table-col-checkbox{${fixedWidth(CHECKBOX_COLUMN_WIDTH)}${
       checkboxPinned
         ? `position:sticky;left:${expanderWidth}px;${PINNED_CELL}`
         : ""
-    }}`
+    }}`,
   );
+  if (props.expander) {
+    // Pinned cells of an open row take the row's tint, not the plain
+    // background they need to cover the cells scrolling under them.
+    const pinnedCells = columns
+      .filter(({ pinnedLeft }) => pinnedLeft !== undefined)
+      .map(({ index }) => `.table-col-${index}`);
+    if (checkboxPinned)
+      pinnedCells.push(".table-col-expander", ".table-col-checkbox");
+    if (pinnedCells.length > 0) {
+      rules.push(
+        `${pinnedCells
+          .map((cell) => `${scope} tr[data-expanded] > ${cell}`)
+          .join(",")}{background-color:${DETAIL_BG};}`,
+      );
+    }
+  }
   if (pinnedWidth > 0) {
     // Keyboard moves scroll a cell into view clear of the pinned columns.
     rules.push(`${scope}{scroll-padding-left:${pinnedWidth}px;}`);
@@ -105,6 +121,9 @@ export function ColumnsWidthStyle(props: {
 export const CHECKBOX_COLUMN_WIDTH = 32;
 /** Width of the open / close column (renderRowDetail). */
 export const EXPANDER_COLUMN_WIDTH = 32;
+
+/** Background of an open row and its details (renderRowDetail). */
+export const DETAIL_BG = "var(--teppen-table-detail-bg,#f1f5f9)";
 
 // Pinned cells cover the cells scrolling under them.
 const PINNED_CELL =

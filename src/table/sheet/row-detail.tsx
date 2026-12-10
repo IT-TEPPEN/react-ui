@@ -23,18 +23,26 @@ export function useExpandedRows(props: {
   // Rows that are gone are closed (an id that comes back starts closed).
   const rowIds = useMemo(
     () => new Set(props.rows.map((row) => row.id)),
-    [props.rows]
+    [props.rows],
   );
   const shown = useMemo(
     () => current.filter((id) => rowIds.has(id)),
-    [current, rowIds]
+    [current, rowIds],
   );
   useEffect(() => {
     if (!props.controlled && shown.length !== own.length) setOwn(shown);
   }, [shown]);
 
-  const latest = useRef({ shown, onChange: props.onChange, controlled: props.controlled });
-  latest.current = { shown, onChange: props.onChange, controlled: props.controlled };
+  const latest = useRef({
+    shown,
+    onChange: props.onChange,
+    controlled: props.controlled,
+  });
+  latest.current = {
+    shown,
+    onChange: props.onChange,
+    controlled: props.controlled,
+  };
 
   // Stays the same function, so the rows are not drawn again for it.
   const toggle = useMemo(
@@ -46,12 +54,14 @@ export function useExpandedRows(props: {
       if (!controlled) setOwn(next);
       onChange?.(next);
     },
-    []
+    [],
   );
 
   const openIds = useMemo(() => new Set(shown), [shown]);
   return { openIds, toggle };
 }
+
+const DETAIL_LINE = "inset 3px 0 0 var(--teppen-table-detail-line, #64748b)";
 
 /** The open / close button at the left edge of a row. */
 export function ExpanderCell(props: {
@@ -66,7 +76,10 @@ export function ExpanderCell(props: {
   return (
     <td
       data-teppen-part="expander"
+      data-open={props.open ? "" : undefined}
       className="table-col-expander p-px align-middle"
+      // The line on the left joins the open row and its details.
+      style={props.open ? { boxShadow: DETAIL_LINE } : undefined}
       // Not a cell: clicking it neither selects cells nor runs onClickRow.
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
@@ -78,7 +91,11 @@ export function ExpanderCell(props: {
           aria-controls={props.open ? props.detailId : undefined}
           aria-label={props.open ? messages.collapseRow : messages.expandRow}
           title={props.open ? messages.collapseRow : messages.expandRow}
-          className="grid place-items-center w-7 h-7 mx-auto rounded cursor-pointer text-[color:var(--teppen-table-muted,#4b5563)] hover:bg-[color:var(--teppen-table-hover,#f3f4f6)]"
+          className={`grid place-items-center w-7 h-7 mx-auto rounded cursor-pointer hover:bg-[color:var(--teppen-table-hover,#f3f4f6)] ${
+            props.open
+              ? "text-[color:var(--teppen-table-detail-line,#64748b)]"
+              : "text-[color:var(--teppen-table-muted,#4b5563)]"
+          }`}
           onClick={() => props.onToggle(props.rowId)}
         >
           <svg
@@ -127,11 +144,34 @@ export function DetailRow(props: {
         // and not on the cells selected before.
         onMouseDown={() => reset()}
         colSpan={props.colSpan}
-        className="p-0 border-b border-[color:var(--teppen-table-border,#e5e7eb)] bg-[color:var(--teppen-table-detail-bg,#f9fafb)]"
+        className="p-0 border-b border-[color:var(--teppen-table-border,#e5e7eb)] bg-[color:var(--teppen-table-detail-bg,#f1f5f9)]"
       >
         <div
-          className="sticky left-0 px-3 py-2 select-text cursor-auto"
-          style={{ width: width ?? "100%", maxWidth: "100%" }}
+          // Indented past the open / close buttons, so the details read as
+          // part of the row above.
+          className="sticky left-0 pt-1 pb-4 pr-4 pl-10 select-text cursor-auto outline-none"
+          // Focusable, so Ctrl+A (⌘A) selects these details only, not the
+          // whole page, and they can be copied in one go.
+          tabIndex={-1}
+          onKeyDown={(e) => {
+            if (
+              (e.ctrlKey || e.metaKey) &&
+              e.key.toLowerCase() === "a" &&
+              e.target === e.currentTarget
+            ) {
+              e.preventDefault();
+              const selection = window.getSelection();
+              const range = document.createRange();
+              range.selectNodeContents(e.currentTarget);
+              selection?.removeAllRanges();
+              selection?.addRange(range);
+            }
+          }}
+          style={{
+            width: width ?? "100%",
+            maxWidth: "100%",
+            boxShadow: DETAIL_LINE,
+          }}
         >
           {props.children}
         </div>

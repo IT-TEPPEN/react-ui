@@ -36,6 +36,10 @@ export const Row = memo(function R<T extends DataRecord>(props: TPropsRow<T>) {
       data-teppen-part="row"
       className={`relative border border-[color:var(--teppen-table-border,#e5e7eb)] after:absolute after:w-full after:h-full after:top-0 after:left-0 after:pointer-events-none after:z-[2] hover:after:bg-[color:var(--teppen-table-row-hover,rgb(107_114_128/0.1))] ${
         !!props.onClickRow ? "hover:cursor-pointer" : ""
+      } ${
+        props.detailOpen
+          ? "bg-[color:var(--teppen-table-detail-bg,#f1f5f9)] border-b-[color:var(--teppen-table-detail-bg,#f1f5f9)]"
+          : ""
       } ${props.applyRowFormatting ? props.applyRowFormatting(row) : ""}`}
       onClick={(e) => {
         e.preventDefault();
@@ -46,6 +50,7 @@ export const Row = memo(function R<T extends DataRecord>(props: TPropsRow<T>) {
         }
       }}
       data-testid={row.id}
+      data-expanded={props.detailOpen ? "" : undefined}
     >
       {props.onToggleDetail && (
         <ExpanderCell

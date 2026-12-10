@@ -215,3 +215,52 @@ test("clicking into the details ends the cell selection, so Ctrl+C copies what i
   });
   expect(document.querySelector('[data-teppen-part="selection"]')).toBeNull();
 });
+
+test("a range over an open row copies the cells only, and its frame leaves out the details", () => {
+  const writeText = jest.fn();
+  Object.assign(navigator, { clipboard: { writeText } });
+  // Layout: rows are 40px high; the details of row 1 take 100px after it.
+  const rect = jest
+    .spyOn(Element.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: Element) {
+      const cell = /Cell-(\d+)-(\d+)$/.exec(this.id);
+      if (!cell) return { top: 0, left: 0, width: 0, height: 0 } as DOMRect;
+      const row = Number(cell[1]);
+      const top = row * 40 + (row >= 1 ? 100 : 0);
+      return { top, left: 0, width: 100, height: 40 } as DOMRect;
+    });
+
+  const { toggle } = renderTable();
+  fireEvent.click(toggle("1"));
+  act(() => {
+    fireEvent.mouseDown(document.getElementById("ReactUI:Table:R:Cell-0-0")!);
+    fireEvent.mouseUp(document);
+    jest.advanceTimersByTime(50);
+  });
+  act(() => {
+    fireEvent.keyDown(document, { key: "ArrowDown", shiftKey: true });
+    fireEvent.keyDown(document, { key: "ArrowDown", shiftKey: true });
+  });
+
+  const frames = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-teppen-part="selection"]')
+  ).map((f) => [f.style.top, f.style.height]);
+  expect(frames).toEqual([
+    ["0px", "40px"],
+    ["140px", "80px"],
+  ]);
+
+  act(() => {
+    fireEvent.keyDown(document, { key: "c", ctrlKey: true });
+  });
+  expect(writeText).toHaveBeenCalledWith("action-1\naction-2\naction-3");
+  rect.mockRestore();
+});
+
+test("Ctrl+A in the details selects those details only", () => {
+  const { toggle } = renderTable();
+  fireEvent.click(toggle("1"));
+  const detail = document.querySelector('[data-testid="detail-1"]')!.parentElement!;
+  fireEvent.keyDown(detail, { key: "a", ctrlKey: true });
+  expect(String(window.getSelection())).toBe(JSON.stringify({ before: "b1", after: "a1" }));
+});
