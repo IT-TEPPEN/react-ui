@@ -52,8 +52,11 @@ export function NumberCellInput(props: TPropsCellInput) {
   const validate = useColumnValidateContext(col.key);
   const { endEditing, setMoveAfterEditing } = useEditActionContext();
   const { markSaved } = useEditFeedback();
-  const prevValue = props.row[col.key] as number;
-  const [value, setValue] = useState(prevValue.toString());
+  // A blank cell (null, "") starts empty.
+  const rawPrev = props.row[col.key];
+  const prevValue = typeof rawPrev === "number" ? rawPrev : null;
+  const prevText = prevValue === null ? "" : prevValue.toString();
+  const [value, setValue] = useState(prevText);
 
   const updateCellValue = (value: string) => {
     if (col.editable) {
@@ -99,7 +102,11 @@ export function NumberCellInput(props: TPropsCellInput) {
 
         const normalized = normalizeNumberText(value);
 
-        if (Number(normalized) === prevValue) {
+        // A blank cell left empty stays blank (empty text would become 0).
+        if (
+          (prevValue === null && value.trim() === "") ||
+          Number(normalized) === prevValue
+        ) {
           endEditing();
           return;
         }
@@ -113,7 +120,7 @@ export function NumberCellInput(props: TPropsCellInput) {
 
         updateCellValue(normalized);
       }}
-      reset={() => setValue(prevValue.toString())}
+      reset={() => setValue(prevText)}
       endEditing={endEditing}
     />
   );

@@ -8,7 +8,14 @@ import {
   TStringValidateOption,
 } from "../libs/generate-validate-function";
 
-export type DataRecord = Record<string, string | number | Date>;
+/**
+ * A row's values. Besides text, numbers and dates, a value can be null
+ * (blank: shown empty, matched by the "blank" conditions, sorted last), a
+ * boolean (sorted false, true) or any other value such as an object; an
+ * object is shown with the column's render and sorted / filtered with
+ * sortValue / filterValue.
+ */
+export type DataRecord = Record<string, unknown>;
 
 export type DataObject<T extends DataRecord> = T & {
   id: number | string;

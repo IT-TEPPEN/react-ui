@@ -1,6 +1,7 @@
 import { DataObject, DataRecord, TTableColumn } from "../table/type";
 import { formatDateForCopy, formatDatetimeForCopy } from "../copy/format";
 import { filterValueOf, isFilterable } from "../table/column-options";
+import { valueText } from "../lib/value";
 
 /**
  * Builds the text that the all-columns keyword search looks in for a row:
@@ -72,6 +73,4 @@ function withRenderedText<T extends DataRecord>(
   }
 }
 
-function toText(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value);
-}
+const toText = valueText;

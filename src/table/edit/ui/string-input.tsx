@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useEditActionContext } from "../provider";
 import { useColumnValidateContext } from "../../sheet/providers";
 import { CellInput } from "./base-input";
+import { valueText } from "../../lib/value";
 import { cellAriaLabelOf } from "../../table/column-options";
 import {
   DataObject,
@@ -28,7 +29,8 @@ export function StringCellInput(props: TPropsCellInput) {
   const validate = useColumnValidateContext(col.key);
   const { endEditing, setMoveAfterEditing } = useEditActionContext();
   const { markSaved } = useEditFeedback();
-  const prevValue = props.row[col.key] as string;
+  // A blank cell (null) starts empty; leaving it empty changes nothing.
+  const prevValue = valueText(props.row[col.key]);
   const [value, setValue] = useState(prevValue);
 
   const updateCellValue = (value: string) => {
@@ -77,7 +79,7 @@ export function StringCellInput(props: TPropsCellInput) {
 
         updateCellValue(value);
       }}
-      reset={() => setValue(prevValue.toString())}
+      reset={() => setValue(prevValue)}
       endEditing={endEditing}
     />
   );

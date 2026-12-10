@@ -5,6 +5,7 @@ import { Condition } from "../../search-bar";
 import { DataObject, DataRecord } from "../table/type";
 import { normalizeForSearch } from "../../share/text/normalize";
 import { KEYWORD_TARGET_KEY } from "../../share/search-operator/constant";
+import { valueText } from "../lib/value";
 import { SearchInput } from "../../search-bar/condition-search-bar/condition-input-management/type";
 
 export { KEYWORD_TARGET_KEY };
@@ -86,9 +87,7 @@ function isMatchKeyword(condition: Condition, rowText: string): boolean {
   return condition.operator.key === "string:not_like" ? !found : found;
 }
 
-function toText(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value);
-}
+const toText = valueText;
 
 /** Returns a number like 20240101 for the local calendar day, or null. */
 function toDayNumber(value: unknown): number | null {
@@ -118,7 +117,11 @@ export function isMatchCondition(
 
           const numValue = input.payload.value;
           // A number column's value (or its filterValue), compared as is.
-          const targetNumber = targetValue as number;
+          // No value (null, "") matches no comparison (null <= 5 would).
+          if (typeof targetValue !== "number" || isNaN(targetValue)) {
+            return condition.operator.key === "number:neq";
+          }
+          const targetNumber = targetValue;
 
           switch (condition.operator.key) {
             case "number:eq":
