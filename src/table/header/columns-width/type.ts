@@ -36,7 +36,10 @@ export type TColumnsWidthReducer = React.Reducer<
 
 export type TColumnsWidthStateContext = {
   columns: TColumnWidth[];
-  /** Whether the checkbox column (left of all columns) is pinned too. */
+  /**
+   * Whether the columns left of the app's columns (open / close, checkbox)
+   * are pinned too: they are when any column is pinned.
+   */
   checkboxPinned: boolean;
   /** Total width of the pinned columns, including the checkbox column. */
   pinnedWidth: number;
@@ -61,7 +64,7 @@ export type TColumnsWidthHook = (
     pinned?: boolean;
   }[],
   initialWidths?: TColumnsWidthOverrides,
-  /** Width of the checkbox column, or 0 without one. */
+  /** Width of the columns left of the app's columns (checkbox, open / close), or 0. */
   checkboxWidth?: number
 ) => {
   state: TColumnsWidthStateContext;

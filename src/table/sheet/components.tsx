@@ -4,11 +4,21 @@ import { Checkbox } from "../checkbox/components";
 import { TableCell } from "../cell/ui/cell";
 import { useRangeActionContext } from "../range/provider";
 import { useTableIdGenerator } from "../id";
+import { ExpanderCell } from "./row-detail";
 
 interface TPropsRow<T extends DataRecord> {
   row: DataObject<DataRecord>;
   cols: TTableColumn<T>[];
   existCheckbox?: boolean;
+  /**
+   * The open / close button (renderRowDetail): its handler, or undefined
+   * without one. Flat props, so the memo keeps rows that did not change.
+   */
+  onToggleDetail?: (id: string | number) => void;
+  detailOpen?: boolean;
+  /** false: the row has no details (hasRowDetail). */
+  detailEnabled?: boolean;
+  detailId?: string;
   rowIndex: number;
   conditionalFormattingString: string;
   onClickRow?: (row: DataObject<DataRecord>) => void;
@@ -37,6 +47,15 @@ export const Row = memo(function R<T extends DataRecord>(props: TPropsRow<T>) {
       }}
       data-testid={row.id}
     >
+      {props.onToggleDetail && (
+        <ExpanderCell
+          rowId={row.id}
+          open={!!props.detailOpen}
+          enabled={props.detailEnabled !== false}
+          detailId={props.detailId ?? ""}
+          onToggle={props.onToggleDetail}
+        />
+      )}
       {props.existCheckbox && (
         <td
           className="table-col-checkbox w-8 h-full p-px"

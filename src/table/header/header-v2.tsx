@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { DataObject, DataRecord, TTableColumn } from "../table/type";
-import { useColumnsWidthState } from "./columns-width";
+import { EXPANDER_COLUMN_WIDTH, useColumnsWidthState } from "./columns-width";
 import { useResizeColWidthHook, useScrollXRef } from "./header-v2-hook";
 import { AllCheckbox } from "../checkbox/components";
 import { ConditionSearchBar } from "../../search-bar";
@@ -38,6 +38,8 @@ interface IPropsTableHeader<T extends DataRecord> {
   /** Marks the headers of editable columns with a pencil. */
   editableMark?: boolean;
   checkbox?: boolean;
+  /** Whether rows have an open / close column (renderRowDetail). */
+  expander?: boolean;
   /** Rows the checkbox in the header checks (see checkbox.selectAll). */
   rows: DataObject<T>[];
   maxWidth?: string;
@@ -190,10 +192,27 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
         className="relative max-w-full overflow-x-auto teppen-no-scrollbar"
       >
         <div className="flex h-[32px]">
+          {props.expander && (
+            // Over the open / close buttons; named for screen readers only.
+            <div
+              data-teppen-part="expander-header"
+              className="w-8 min-w-8 shrink-0 h-full bg-[color:var(--teppen-table-header-bg,#e5e7eb)]"
+              style={checkboxPinned ? PINNED_HEADER_CHECKBOX : undefined}
+            >
+              <span className="sr-only">{messages.rowDetail}</span>
+            </div>
+          )}
           {props.checkbox && (
             <div
               className="w-8 min-w-8 shrink-0 h-full bg-[color:var(--teppen-table-header-bg,#e5e7eb)]"
-              style={checkboxPinned ? PINNED_HEADER_CHECKBOX : undefined}
+              style={
+                checkboxPinned
+                  ? {
+                      ...PINNED_HEADER_CHECKBOX,
+                      left: props.expander ? EXPANDER_COLUMN_WIDTH : 0,
+                    }
+                  : undefined
+              }
             >
               <AllCheckbox rows={props.rows} />
             </div>

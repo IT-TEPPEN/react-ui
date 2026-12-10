@@ -1,0 +1,217 @@
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import Table from "./base";
+import { DataObject, TPropsTable, TTableColumn } from "./type";
+
+type Row = { action: string; details: { before?: string; after?: string } | null };
+
+const makeRows = (n: number): DataObject<Row>[] =>
+  Array.from({ length: n }, (_, i) => ({
+    id: String(i + 1),
+    action: `action-${i + 1}`,
+    details: i % 3 === 2 ? null : { before: `b${i + 1}`, after: `a${i + 1}` },
+  }));
+
+const cols: TTableColumn<Row>[] = [
+  { key: "action", type: "string", label: "操作", editable: true, onCellBlur: (_k, _v, _r, done) => done() },
+];
+
+const renderDetail = (row: DataObject<Row>) => (
+  <pre data-testid={`detail-${row.id}`}>{JSON.stringify(row.details)}</pre>
+);
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = jest.fn();
+});
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  cleanup();
+  jest.useRealTimers();
+});
+
+function renderTable(props: Partial<TPropsTable<Row>> = {}, rows = makeRows(5)) {
+  const utils = render(
+    <Table id="R" cols={cols} rows={rows} renderRowDetail={renderDetail} {...props} />
+  );
+  const toggle = (id: string) =>
+    within(utils.container.querySelector(`tr[data-testid="${id}"]`) as HTMLElement).getByRole(
+      "button"
+    ) as HTMLButtonElement;
+  const details = () =>
+    Array.from(utils.container.querySelectorAll('[data-teppen-part="row-detail"]')).map(
+      (tr) => tr.id.split("Detail-")[1]
+    );
+  // Ids of the rows and detail rows in the order they appear.
+  const order = () =>
+    Array.from(utils.container.querySelectorAll("tbody tr")).map((tr) =>
+      tr.getAttribute("data-testid") ?? `detail:${tr.id.split("Detail-")[1]}`
+    );
+  return { ...utils, toggle, details, order };
+}
+
+test("each row gets a button that opens its details right under it", () => {
+  const { toggle, details, order } = renderTable();
+  const button = toggle("2");
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  expect(button.getAttribute("aria-label")).toBe("詳細を開く");
+
+  fireEvent.click(button);
+  expect(details()).toEqual(["2"]);
+  expect(order()).toEqual(["1", "2", "detail:2", "3", "4", "5"]);
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+  expect(button.getAttribute("aria-label")).toBe("詳細を閉じる");
+  expect(button.getAttribute("aria-controls")).toBe(
+    document.querySelector('[data-teppen-part="row-detail"]')!.id
+  );
+  expect(document.querySelector('[data-testid="detail-2"]')!.textContent).toBe(
+    '{"before":"b2","after":"a2"}'
+  );
+
+  fireEvent.click(button);
+  expect(details()).toEqual([]);
+});
+
+test("several rows can be open at once", () => {
+  const { toggle, details } = renderTable();
+  fireEvent.click(toggle("1"));
+  fireEvent.click(toggle("4"));
+  expect(details()).toEqual(["1", "4"]);
+});
+
+test("the detail spans every column, the open / close and checkbox columns included", () => {
+  const { toggle, container } = renderTable({
+    checkbox: { checked: () => false, onChecked: () => {}, onUnchecked: () => {} },
+  });
+  fireEvent.click(toggle("1"));
+  const td = container.querySelector('[data-teppen-part="row-detail"] td') as HTMLTableCellElement;
+  expect(td.colSpan).toBe(3);
+  // Open / close first, then the checkbox, then the columns.
+  const first = container.querySelector('tr[data-testid="1"]')!.children;
+  expect(first[0].getAttribute("data-teppen-part")).toBe("expander");
+  expect(first[1].className).toContain("table-col-checkbox");
+});
+
+test("clicking the button does not run onClickRow", () => {
+  const onClickRow = jest.fn();
+  const { toggle } = renderTable({ onClickRow });
+  fireEvent.click(toggle("1"));
+  expect(onClickRow).not.toHaveBeenCalled();
+});
+
+test("open rows are kept by id when more rows are loaded or the rows are loaded again", () => {
+  const { toggle, details, rerender } = renderTable();
+  fireEvent.click(toggle("2"));
+
+  // "さらに読み込む": more rows after the ones shown.
+  rerender(<Table id="R" cols={cols} rows={makeRows(8)} renderRowDetail={renderDetail} />);
+  expect(details()).toEqual(["2"]);
+
+  // The same rows loaded again (new objects, same ids).
+  rerender(<Table id="R" cols={cols} rows={makeRows(8).map((r) => ({ ...r }))} renderRowDetail={renderDetail} />);
+  expect(details()).toEqual(["2"]);
+});
+
+test("a row that is no longer in rows is closed, and starts closed if it comes back", () => {
+  const onExpandedChange = jest.fn();
+  const { toggle, details, rerender } = renderTable({ onExpandedChange });
+  fireEvent.click(toggle("2"));
+  fireEvent.click(toggle("4"));
+  expect(onExpandedChange).toHaveBeenLastCalledWith(["2", "4"]);
+
+  rerender(
+    <Table id="R" cols={cols} rows={makeRows(5).filter((r) => r.id !== "2")} renderRowDetail={renderDetail} onExpandedChange={onExpandedChange} />
+  );
+  expect(details()).toEqual(["4"]);
+
+  rerender(<Table id="R" cols={cols} rows={makeRows(5)} renderRowDetail={renderDetail} onExpandedChange={onExpandedChange} />);
+  expect(details()).toEqual(["4"]);
+});
+
+test("hasRowDetail leaves out the button of rows without details", () => {
+  const { container } = renderTable({ hasRowDetail: (row) => row.details !== null });
+  const buttonOf = (id: string) =>
+    container.querySelector(`tr[data-testid="${id}"] [data-teppen-part="expander"] button`);
+  expect(buttonOf("1")).not.toBeNull();
+  expect(buttonOf("3")).toBeNull(); // details: null
+});
+
+test("expandedRowIds lets the app decide which rows are open", () => {
+  const onExpandedChange = jest.fn();
+  const { details, toggle, rerender } = renderTable({ expandedRowIds: ["3"], onExpandedChange });
+  expect(details()).toEqual(["3"]);
+
+  // A click asks the app; nothing changes until it passes new ids.
+  fireEvent.click(toggle("1"));
+  expect(onExpandedChange).toHaveBeenLastCalledWith(["3", "1"]);
+  expect(details()).toEqual(["3"]);
+
+  rerender(
+    <Table id="R" cols={cols} rows={makeRows(5)} renderRowDetail={renderDetail} expandedRowIds={["3", "1"]} onExpandedChange={onExpandedChange} />
+  );
+  expect(details()).toEqual(["1", "3"]);
+});
+
+test("moving between cells and editing skip over an open detail", () => {
+  const { toggle } = renderTable();
+  fireEvent.click(toggle("1"));
+
+  act(() => {
+    fireEvent.mouseDown(document.getElementById("ReactUI:Table:R:Cell-0-0")!);
+    fireEvent.mouseUp(document);
+    jest.advanceTimersByTime(50);
+  });
+  act(() => {
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+  });
+  act(() => {
+    fireEvent.keyDown(document.activeElement!, { key: "F2" });
+    jest.runAllTimers();
+  });
+  // The editor opens on the second row, not on the detail.
+  const editor = document.getElementById("ReactUI:Table:R:Editor") as HTMLInputElement;
+  expect(editor.value).toBe("action-2");
+});
+
+test("the open / close column is pinned with pinned columns, left of the checkbox", () => {
+  const pinnedCols: TTableColumn<Row>[] = [{ ...cols[0], pinned: true } as TTableColumn<Row>];
+  const { container } = renderTable({
+    cols: pinnedCols,
+    checkbox: { checked: () => false, onChecked: () => {}, onUnchecked: () => {} },
+  });
+  const css = Array.from(container.querySelectorAll("style"))
+    .map((s) => s.textContent)
+    .join("\n");
+  expect(css).toMatch(/\.table-col-expander\{[^}]*position:sticky;left:0;/);
+  expect(css).toMatch(/\.table-col-checkbox\{[^}]*position:sticky;left:32px;/);
+  expect(css).toMatch(/\.table-col-0\{[^}]*left:64px;/);
+});
+
+test("labels are in English with locale=\"en\"", () => {
+  const { toggle } = renderTable({ locale: "en" });
+  expect(toggle("1").getAttribute("aria-label")).toBe("Show details");
+});
+
+test("without renderRowDetail there is no open / close column", () => {
+  const { container } = render(<Table id="N" cols={cols} rows={makeRows(2)} />);
+  expect(container.querySelector('[data-teppen-part="expander"]')).toBeNull();
+  expect(container.querySelector('[data-teppen-part="expander-header"]')).toBeNull();
+});
+
+test("clicking into the details ends the cell selection, so Ctrl+C copies what is selected there", () => {
+  const { toggle } = renderTable();
+  fireEvent.click(toggle("1"));
+  act(() => {
+    fireEvent.mouseDown(document.getElementById("ReactUI:Table:R:Cell-1-0")!);
+    fireEvent.mouseUp(document);
+    jest.advanceTimersByTime(50);
+  });
+  expect(document.querySelector('[data-teppen-part="selection"]')).not.toBeNull();
+
+  act(() => {
+    fireEvent.mouseDown(document.querySelector('[data-testid="detail-1"]')!);
+  });
+  expect(document.querySelector('[data-teppen-part="selection"]')).toBeNull();
+});

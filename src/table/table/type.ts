@@ -358,6 +358,23 @@ export type TPropsTable<T extends DataRecord> = {
    */
   editableHint?: { header?: boolean; cell?: boolean };
   /**
+   * Content shown under a row when it is opened, e.g. the details of an
+   * operation. With it, each row gets a button at its left edge that opens
+   * and closes it. Several rows can be open at once; open rows are kept by
+   * id (e.g. when more rows are loaded or the same rows are loaded again)
+   * and closed when their row is no longer in rows.
+   */
+  renderRowDetail?: (row: DataObject<T>) => React.ReactNode;
+  /** Which rows can be opened (default: every row). */
+  hasRowDetail?: (row: DataObject<T>) => boolean;
+  /**
+   * The ids of the open rows, to control them from the app (e.g. to open
+   * one from outside the table). Without it the table keeps them itself.
+   */
+  expandedRowIds?: (string | number)[];
+  /** Called with the ids of the open rows when the user opens or closes one. */
+  onExpandedChange?: (ids: (string | number)[]) => void;
+  /**
    * Shows a button next to the search bar that lets the user choose which
    * columns are shown. Columns with `disableHide` are always shown.
    */

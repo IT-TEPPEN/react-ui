@@ -95,6 +95,11 @@ export type TMessages = {
   editableColumn: string;
   /** Shown under a selected cell of an editable column (editableHint.cell). */
   editableCell: string;
+  /** The open / close button of a row (renderRowDetail). */
+  expandRow: string;
+  collapseRow: string;
+  /** Header of the open / close column, for screen readers. */
+  rowDetail: string;
   /** One short line for an invalid value, shown under the cell. */
   validationShort: (error: TErrorValidation) => string;
   /** Tooltip of the sort button. */
@@ -240,6 +245,9 @@ const ja: TMessages = {
   readOnlyColumn: "この列は編集できません",
   editableColumn: "この列は編集できます（ダブルクリック・F2・入力）",
   editableCell: "ダブルクリック・F2・入力で編集",
+  expandRow: "詳細を開く",
+  collapseRow: "詳細を閉じる",
+  rowDetail: "詳細",
   noOptions: "一致する選択肢がありません",
   validationShort: (error) => {
     switch (error.type) {
@@ -396,6 +404,9 @@ const en: TMessages = {
   readOnlyColumn: "This column cannot be edited",
   editableColumn: "This column can be edited (double-click, F2 or type)",
   editableCell: "Double-click, F2 or type to edit",
+  expandRow: "Show details",
+  collapseRow: "Hide details",
+  rowDetail: "Details",
   noOptions: "No matching option",
   validationShort: (error) => {
     switch (error.type) {
