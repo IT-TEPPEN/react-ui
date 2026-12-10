@@ -264,3 +264,46 @@ test("Ctrl+A in the details selects those details only", () => {
   fireEvent.keyDown(detail, { key: "a", ctrlKey: true });
   expect(String(window.getSelection())).toBe(JSON.stringify({ before: "b1", after: "a1" }));
 });
+
+test("buttons and inputs in the details work, and keys there are not taken by the selected cells", () => {
+  const onCopy = jest.fn();
+  const { toggle } = renderTable({
+    renderRowDetail: (row) => (
+      <div>
+        <button type="button" onClick={() => onCopy(row.id)}>
+          コピー
+        </button>
+        <input aria-label="メモ" defaultValue="" />
+      </div>
+    ),
+  });
+  fireEvent.click(toggle("1"));
+  act(() => {
+    fireEvent.mouseDown(document.getElementById("ReactUI:Table:R:Cell-0-0")!);
+    fireEvent.mouseUp(document);
+    jest.advanceTimersByTime(50);
+  });
+  const selected = () =>
+    document.querySelector<HTMLElement>('[data-teppen-part="selection"]')?.style.top;
+  const before = selected();
+
+  // Focus reaches the button without a click (e.g. by script or keyboard).
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-teppen-part="row-detail"] button'
+  )!;
+  button.focus();
+  const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  act(() => {
+    button.dispatchEvent(enter);
+  });
+  expect(enter.defaultPrevented).toBe(false);
+  const copyKey = new KeyboardEvent("keydown", { key: "c", ctrlKey: true, bubbles: true, cancelable: true });
+  act(() => {
+    button.dispatchEvent(copyKey);
+  });
+  expect(copyKey.defaultPrevented).toBe(false);
+  expect(selected()).toBe(before);
+
+  fireEvent.click(button);
+  expect(onCopy).toHaveBeenCalledWith("1");
+});

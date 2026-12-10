@@ -688,9 +688,10 @@ The pencil's color is `--teppen-table-editable-mark`. The pencil and the note ar
 - Open rows are remembered by row `id`: they stay open when rows are added or the same rows are read again, and close when their row is gone.
 - To decide which rows are open from the app (for example to keep them in the URL), pass `expandedRowIds` and update it in `onExpandedChange(ids)`.
 - The button is not part of the row's click: it does not call `onClickRow`.
-- An open row and its detail share a tint and a line on the left, so it is clear which row the detail belongs to and where it ends.
+- A line on the left joins an open row and its detail, so it is clear which row the detail belongs to and where it ends. The detail has its own background; the open row keeps its own.
+- The detail can hold any component, such as buttons that copy or edit what is shown. Clicks and keys there are its own: they do not select cells or call `onClickRow`.
 - Copying cells is not changed: a range of cells over an open row copies the cells only, and its frame leaves out the detail. Text in the detail can be selected with the mouse and copied as usual; Ctrl+A (⌘A) after clicking into the detail selects that detail only. Keyboard moves skip the detail.
-- The tint is `--teppen-table-detail-bg` and the line `--teppen-table-detail-line`. The parts are marked `data-teppen-part="expander"` (the button cell), `"expander-header"` and `"row-detail"`.
+- The detail's background is `--teppen-table-detail-bg` and the line `--teppen-table-detail-line`. The parts are marked `data-teppen-part="expander"` (the button cell), `"expander-header"` and `"row-detail"`.
 
 ##### loading / noDataMessage
 
@@ -746,7 +747,7 @@ Colors, borders and corner radius come from CSS variables named `--teppen-table-
 | `--teppen-table-toast-bg` / `--teppen-table-toast-text` | "Copied" notice | `#1f2937` / `#ffffff` |
 | `--teppen-table-loading-veil` | Layer over the rows while loading | `rgb(255 255 255 / 0.6)` |
 | `--teppen-table-editable-mark` | The pencil in the header of an editable column | `#6b7280` |
-| `--teppen-table-detail-bg` / `--teppen-table-detail-line` | An open row and its detail: background / line on the left | `#f1f5f9` / `#64748b` |
+| `--teppen-table-detail-bg` / `--teppen-table-detail-line` | Background of an open row's detail / line on the left of an open row and its detail | `#f1f5f9` / `#64748b` |
 | `--teppen-table-pinned-border` | Line on the right edge of the pinned columns | `#cbd5e1` |
 | `--teppen-table-radius` | Corner radius of the table and the search bar | `0.375rem` |
 

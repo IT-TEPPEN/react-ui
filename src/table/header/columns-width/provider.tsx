@@ -93,22 +93,6 @@ export function ColumnsWidthStyle(props: {
         : ""
     }}`,
   );
-  if (props.expander) {
-    // Pinned cells of an open row take the row's tint, not the plain
-    // background they need to cover the cells scrolling under them.
-    const pinnedCells = columns
-      .filter(({ pinnedLeft }) => pinnedLeft !== undefined)
-      .map(({ index }) => `.table-col-${index}`);
-    if (checkboxPinned)
-      pinnedCells.push(".table-col-expander", ".table-col-checkbox");
-    if (pinnedCells.length > 0) {
-      rules.push(
-        `${pinnedCells
-          .map((cell) => `${scope} tr[data-expanded] > ${cell}`)
-          .join(",")}{background-color:${DETAIL_BG};}`,
-      );
-    }
-  }
   if (pinnedWidth > 0) {
     // Keyboard moves scroll a cell into view clear of the pinned columns.
     rules.push(`${scope}{scroll-padding-left:${pinnedWidth}px;}`);
@@ -121,9 +105,6 @@ export function ColumnsWidthStyle(props: {
 export const CHECKBOX_COLUMN_WIDTH = 32;
 /** Width of the open / close column (renderRowDetail). */
 export const EXPANDER_COLUMN_WIDTH = 32;
-
-/** Background of an open row and its details (renderRowDetail). */
-export const DETAIL_BG = "var(--teppen-table-detail-bg,#f1f5f9)";
 
 // Pinned cells cover the cells scrolling under them.
 const PINNED_CELL =
