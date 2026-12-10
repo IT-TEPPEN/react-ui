@@ -4,6 +4,9 @@ import { useTableIdGenerator } from "../id";
 import { useScrollXPosition } from "../header/x-scroll-position";
 import { measureCell } from "../range/measure";
 import { useMessages } from "../locale/provider";
+import { useRangeStateContext } from "../range/provider";
+import { useEditStateContext } from "./provider";
+import { useColumnsContext } from "../sheet/providers";
 
 type TCellNote = IIndex & { at: number };
 
@@ -136,5 +139,57 @@ export function EditFeedback() {
         </div>
       )}
     </>
+  );
+}
+
+const EDITABLE_HINT_MS = 2000;
+
+/**
+ * With editableHint.cell: when one cell of an editable column is selected,
+ * tells how to edit it, under the cell, for a moment. Only text: clicking
+ * still only selects, so a cell clicked to copy it is not edited.
+ */
+export function EditableCellHint() {
+  const IdGenerator = useTableIdGenerator();
+  const range = useRangeStateContext();
+  const { isEditing } = useEditStateContext();
+  const cols = useColumnsContext();
+  const messages = useMessages();
+  useScrollXPosition();
+
+  const single =
+    range.isSelecting &&
+    range.start.rowIndex === range.end.rowIndex &&
+    range.start.colIndex === range.end.colIndex;
+  const cell = single
+    ? { rowIndex: range.start.rowIndex, colIndex: range.start.colIndex }
+    : null;
+  const editable = !!cell && !!cols[cell.colIndex]?.editable;
+  const cellKey = editable && cell ? `${cell.rowIndex}:${cell.colIndex}` : null;
+
+  // Shown again each time another cell is selected, then goes away.
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  useEffect(() => {
+    setShownFor(cellKey);
+    if (cellKey === null) return;
+    const timer = setTimeout(() => setShownFor(null), EDITABLE_HINT_MS);
+    return () => clearTimeout(timer);
+  }, [cellKey]);
+
+  if (isEditing || !cell || cellKey === null || shownFor !== cellKey) {
+    return null;
+  }
+  const box = measureCell(IdGenerator, cell);
+  if (!box) return null;
+
+  return (
+    <div
+      role="status"
+      data-teppen-part="editable-note"
+      className="absolute z-20 pointer-events-none whitespace-nowrap rounded-md px-2 py-1 text-xs shadow bg-[color:var(--teppen-table-hint-bg,#111827)] text-[color:var(--teppen-table-hint-text,#ffffff)]"
+      style={{ top: box.top + box.height + 4, left: box.left }}
+    >
+      {messages.editableCell}
+    </div>
   );
 }

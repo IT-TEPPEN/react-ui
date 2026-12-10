@@ -293,7 +293,7 @@ Emptying several cells (Delete / Backspace) and filling down (Ctrl+D) change man
 
 #### Arguments
 
-The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `paginationPosition`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
+The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `columnSelector`, `editableHint`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
 
 All of these types are exported from the package, e.g. `import type { TTableColumn, TPropsTable } from "@teppen/react-ui";`.
 
@@ -328,6 +328,8 @@ export type TColumnType = "string" | "number" | "select" | "date" | "datetime";
 export type TTableColumn = {
   key: string;
   label?: string;
+  renderHeader?: () => React.ReactNode; // shown in the header in place of label (2.20.0 ～)
+  cellAriaLabel?: (row: DataObject) => string; // name of the cell's input for a row (2.20.0 ～)
   type: TColumnType;
   disableSort?: boolean;
   disableFilter?: boolean;
@@ -352,7 +354,8 @@ export type TTableColumn = {
     key: string,
     value: number | string, // Value in cell after change
     current: DataObject, // Row data before change
-    completeEditing: () => void // Function to exit cell edit mode
+    completeEditing: () => void, // Function to exit cell edit mode
+    cancelEditing: () => void // Exit without saving, e.g. after a confirm dialog is cancelled (2.20.0 ～)
   ) => void;
 };
 ```
@@ -389,6 +392,41 @@ const cols = [
   { key: "jan", type: "number", label: "1月", editable: true },
   // ...
 ];
+```
+
+`renderHeader` shows something else in the column's header, such as the label with an icon that explains the column. Keep `label` too: it is the column's name in the search bar, the column selector, messages and for screen readers.
+
+```tsx
+{
+  key: "isAdmin",
+  type: "string",
+  label: "管理者",
+  renderHeader: () => (
+    <>
+      管理者 <HelpIcon title="ユーザーとグループを管理できます" />
+    </>
+  ),
+}
+```
+
+`cellAriaLabel` names the input of a cell for screen readers and for tests, per row. Without it, the input is named by `label`.
+
+```tsx
+{ key: "dept", type: "select", label: "所属", editable: true, onCellBlur, options, cellAriaLabel: (row) => `${row.name}さんの所属` }
+```
+
+To ask before saving (a confirm dialog), call `completeEditing` once the change is saved and `cancelEditing` when the user cancels: editing ends, and the cell shows its value in `rows` again.
+
+```tsx
+onCellBlur: async (key, value, row, completeEditing, cancelEditing) => {
+  if (!(await confirmDialog(`所属を変更しますか？`))) {
+    cancelEditing();
+    return;
+  }
+  await saveDept(row.id, value);
+  setRows((rows) => rows.map((r) => (r.id === row.id ? { ...r, dept: value } : r)));
+  completeEditing();
+},
 ```
 
 ##### initialCondition
@@ -551,6 +589,17 @@ type TLocale = "ja" | "en";
 
 Choosing a count goes back to page 1. The chosen count is reported by `onConditionChange` (`pagination.rowCountPerPage`), so it can be saved and restored. Choices that are not positive whole numbers or `"all"` are left out with a console warning; the count in use is added to the choices if it is not one of them.
 
+##### pagination
+
+`pagination` (2.20.0 ～) turns the page navigation off:
+
+- `pagination={false}`: every row is shown, with no page navigation (the rows shown, page numbers, rows per page, and ‹ › above the table). For small tables, such as a list of a few keys.
+- `pagination="auto"`: the navigation is hidden while the rows fit in one page, with the count in use and with every choice of `rowCountPerPageOptions` (so after choosing "all", the select is still there to go back).
+
+```tsx
+<Table rows={keys} cols={cols} pagination={false} searchBar={false} />
+```
+
 ##### paginationPosition
 
 When the rows take more than one page, the page navigation is shown in two places (2.19.0 ～):
@@ -565,6 +614,21 @@ When the rows take more than one page, the page navigation is shown in two place
 ```
 
 When the page changes (‹ ›, a page number, the rows-per-page select, or a filter that goes back to page 1), the new page is shown from its first row: the rows scroll back to the top, and if the table's top is above the screen, the page scrolls up to it.
+
+##### searchBar / toolbarStart / toolbarEnd
+
+`toolbarStart` and `toolbarEnd` (2.20.0 ～) put your own parts at the left and right ends of the band with the search bar, for example tabs that switch what is shown, or "add" and "export" buttons, so they do not need a line of their own above the table. On a narrow screen they wrap like the rest of the band.
+
+```tsx
+<Table
+  rows={rows}
+  cols={cols}
+  toolbarStart={<StatusTabs value={status} onChange={setStatus} />}
+  toolbarEnd={<button onClick={openAddUser}>ユーザーを追加</button>}
+/>
+```
+
+`searchBar={false}` hides the search bar, for a small table. The column headers (sorting, column widths) stay. Filters given in `initialCondition.filters` still apply. The band stays when it has something else to show (`toolbarStart` / `toolbarEnd`, the column selector, the page navigation); without them it is left out.
 
 ##### columnSelector
 
@@ -586,6 +650,21 @@ When the page changes (‹ ›, a page number, the rows-per-page select, or a fi
 - Columns with `disableHide: true` are always shown and cannot be unchecked. The last shown column cannot be hidden either.
 - Hiding a column only changes what is shown: filters and the sort on it stay in place, and the all-columns search still looks in it. Copying and pasting use the shown columns.
 - The hidden columns are reported by `onConditionChange` (`hiddenColumns`) and can be restored with `initialCondition.hiddenColumns`, as other conditions.
+
+##### editableHint
+
+The header of an editable column shows a small pencil (2.20.0 ～). Pointing at it shows "この列は編集できます（ダブルクリック・F2・入力）" / "This column can be edited (double-click, F2 or type)". It is not a button: a click on a cell still only selects it, so clicking a cell to copy it never starts editing.
+
+`editableHint` turns the hints on and off:
+
+- `header` (default `true`): the pencil in the header.
+- `cell` (default `false`): when a cell of an editable column is selected, "ダブルクリック・F2・入力で編集" / "Double-click, F2 or type to edit" is shown under it for two seconds. It covers the cell below while shown, so it is off unless you turn it on.
+
+```tsx
+<Table rows={rows} cols={cols} editableHint={{ header: true, cell: true }} />
+```
+
+The pencil's color is `--teppen-table-editable-mark`. The pencil and the note are marked `data-teppen-part="editable-mark"` / `"editable-note"`.
 
 ##### loading / noDataMessage
 
@@ -640,10 +719,11 @@ Colors, borders and corner radius come from CSS variables named `--teppen-table-
 | `--teppen-table-scrollbar` / `--teppen-table-scrollbar-track` | Scroll bars | `#64748b` / `#e2e8f0` |
 | `--teppen-table-toast-bg` / `--teppen-table-toast-text` | "Copied" notice | `#1f2937` / `#ffffff` |
 | `--teppen-table-loading-veil` | Layer over the rows while loading | `rgb(255 255 255 / 0.6)` |
+| `--teppen-table-editable-mark` | The pencil in the header of an editable column | `#6b7280` |
 | `--teppen-table-pinned-border` | Line on the right edge of the pinned columns | `#cbd5e1` |
 | `--teppen-table-radius` | Corner radius of the table and the search bar | `0.375rem` |
 
-For finer control, the main parts carry a `data-teppen-part` attribute that CSS can target: `table`, `search-bar`, `condition`, `header`, `header-cell`, `body`, `row`, `cell`, `selection`, `pagination` and `range`.
+For finer control, the main parts carry a `data-teppen-part` attribute that CSS can target: `table`, `search-bar`, `condition`, `header`, `header-cell`, `body`, `row`, `cell`, `selection`, `pagination`, `range`, `toolbar-start`, `toolbar-end`, `editable-mark` and `editable-note`.
 
 ```css
 .employee-list [data-teppen-part="cell"] {

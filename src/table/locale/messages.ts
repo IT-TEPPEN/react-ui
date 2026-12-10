@@ -91,6 +91,10 @@ export type TMessages = {
   noOptions: string;
   /** Shown when typing on a column that cannot be edited. */
   readOnlyColumn: string;
+  /** Shown when pointing at the pencil in an editable column's header. */
+  editableColumn: string;
+  /** Shown under a selected cell of an editable column (editableHint.cell). */
+  editableCell: string;
   /** One short line for an invalid value, shown under the cell. */
   validationShort: (error: TErrorValidation) => string;
   /** Tooltip of the sort button. */
@@ -234,6 +238,8 @@ const ja: TMessages = {
   editHint: { enter: "確定", tab: "確定して右へ", escape: "取り消し" },
   escapeToRevert: "で元に戻す",
   readOnlyColumn: "この列は編集できません",
+  editableColumn: "この列は編集できます（ダブルクリック・F2・入力）",
+  editableCell: "ダブルクリック・F2・入力で編集",
   noOptions: "一致する選択肢がありません",
   validationShort: (error) => {
     switch (error.type) {
@@ -388,6 +394,8 @@ const en: TMessages = {
   editHint: { enter: "save", tab: "save and go right", escape: "cancel" },
   escapeToRevert: "to undo",
   readOnlyColumn: "This column cannot be edited",
+  editableColumn: "This column can be edited (double-click, F2 or type)",
+  editableCell: "Double-click, F2 or type to edit",
   noOptions: "No matching option",
   validationShort: (error) => {
     switch (error.type) {

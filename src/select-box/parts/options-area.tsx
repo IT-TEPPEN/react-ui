@@ -30,7 +30,7 @@ export function OptionsArea(props: IPropsSelectArea) {
   return (
     <div
       id={IdGenerator.generateIdSelectBoxOptionsArea(id)}
-      className="absolute top-full left-0 w-full max-h-[40vh] overflow-auto border border-[color:var(--teppen-table-control-border,#d1d5db)] z-10"
+      className="absolute top-full left-0 w-full max-h-[40vh] overflow-auto border border-[color:var(--teppen-table-control-border,#d1d5db)] z-10 bg-[color:var(--teppen-table-bg,#ffffff)]"
     >
       {props.options.map((option) => (
         <div

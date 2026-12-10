@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useEditActionContext } from "../provider";
 import { useColumnValidateContext } from "../../sheet/providers";
 import { CellInput } from "./base-input";
+import { cellAriaLabelOf } from "../../table/column-options";
 import {
   DataObject,
   DataRecord,
@@ -25,22 +26,34 @@ type TPropsCellInput = {
 export function StringCellInput(props: TPropsCellInput) {
   const col = props.col;
   const validate = useColumnValidateContext(col.key);
-  const { endEditing } = useEditActionContext();
+  const { endEditing, setMoveAfterEditing } = useEditActionContext();
   const { markSaved } = useEditFeedback();
   const prevValue = props.row[col.key] as string;
   const [value, setValue] = useState(prevValue);
 
   const updateCellValue = (value: string) => {
     if (col.editable) {
-      col.onCellBlur(col.key, value, props.row, () => {
-        markSaved(props.cell);
-        endEditing();
-      });
+      col.onCellBlur(
+        col.key,
+        value,
+        props.row,
+        () => {
+          markSaved(props.cell);
+          endEditing();
+        },
+        // cancelEditing: the app did not save it (e.g. cancelled in a
+        // confirm dialog). The cell shows its value in rows again.
+        () => {
+          setMoveAfterEditing(null);
+          endEditing();
+        },
+      );
     }
   };
 
   return (
     <CellInput
+      ariaLabel={cellAriaLabelOf(col, props.row)}
       value={value}
       onChange={(e) => {
         e.preventDefault();

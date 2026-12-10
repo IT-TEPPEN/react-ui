@@ -2,11 +2,18 @@ import { useMemo, useRef } from "react";
 import { DataRecord, TTableColumn } from "./type";
 
 /**
- * Column functions that only run on an event or while sorting / filtering.
- * They do not change what a cell shows, so a new function with the same
- * name does not need the cells to be drawn again.
+ * Column functions that do not change what a cell shows: they run on an
+ * event, while sorting / filtering, for an input's name, or for the header
+ * (which is drawn again with the table). A new function with the same name
+ * does not need the cells to be drawn again.
  */
-const CALLBACK_KEYS = ["onCellBlur", "sortValue", "filterValue"] as const;
+const CALLBACK_KEYS = [
+  "onCellBlur",
+  "sortValue",
+  "filterValue",
+  "renderHeader",
+  "cellAriaLabel",
+] as const;
 
 const functionIds = new WeakMap<Function, number>();
 let nextFunctionId = 0;

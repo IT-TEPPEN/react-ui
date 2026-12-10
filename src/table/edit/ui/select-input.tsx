@@ -14,6 +14,7 @@ import { isComposingKey } from "../../operation/event-target";
 import { normalizeForSearch } from "../../../share/text/normalize";
 import { IIndex } from "../../range/type";
 import { useEditFeedback } from "../feedback";
+import { cellAriaLabelOf } from "../../table/column-options";
 import { TMoveAfterEditing } from "../provider";
 
 type TPropsCellInput = {
@@ -80,10 +81,21 @@ export function SelectCellInput(props: TPropsCellInput) {
       endEditing();
       return;
     }
-    col.onCellBlur(col.key, value, props.row, () => {
-      markSaved(props.cell);
-      endEditing();
-    });
+    col.onCellBlur(
+      col.key,
+      value,
+      props.row,
+      () => {
+        markSaved(props.cell);
+        endEditing();
+      },
+      // cancelEditing: the app did not save it (e.g. cancelled in a confirm
+      // dialog). The cell shows its value in rows again.
+      () => {
+        setMoveAfterEditing(null);
+        endEditing();
+      }
+    );
   };
 
   // Return only after every hook has run, so hooks are always called in the
@@ -107,7 +119,7 @@ export function SelectCellInput(props: TPropsCellInput) {
               ? `${IdGenerator.getEditorId()}:option-${active}`
               : undefined
           }
-          aria-label={col.label ?? String(col.key)}
+          aria-label={cellAriaLabelOf(col, props.row)}
           autoComplete="off"
           className="block w-full h-full pl-[9px] pr-6 border-0 outline-none bg-transparent [font:inherit] text-[color:var(--teppen-table-text,#111827)]"
           value={text}
