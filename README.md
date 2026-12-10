@@ -293,7 +293,7 @@ Emptying several cells (Delete / Backspace) and filling down (Ctrl+D) change man
 
 #### Arguments
 
-The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `columnSelector`, `editableHint`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
+The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `columnSelector`, `editableHint`, `renderRowDetail`, `hasRowDetail`, `expandedRowIds`, `onExpandedChange`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
 
 All of these types are exported from the package, e.g. `import type { TTableColumn, TPropsTable } from "@teppen/react-ui";`.
 
@@ -306,11 +306,17 @@ All of these types are exported from the package, e.g. `import type { TTableColu
 `rows` is an array of the following associative array (`DataObject`). Only id is required and it must be unique within the array.
 
 ```ts
-export type DataObject = {
-  [key: string]: number | string | Date;
+export type DataRecord = Record<string, unknown>;
+export type DataObject<T extends DataRecord> = T & {
   id: number | string;
 };
 ```
+
+Values can be of any type (2.21.0 ～), so rows from an API can be passed as they are:
+
+- `null` / `undefined` are shown and copied as empty cells, match the "is empty" condition, and come last when sorting, in both directions.
+- Booleans are shown as `true` / `false` and sorted false → true. Show them differently with `render`.
+- Objects and arrays are not shown, sorted, filtered or searched by themselves. Show them with `render: (_, row) => …` (read the value from `row`), and give `sortValue` / `filterValue` when the column should be sorted or filtered. A warning is logged once for a column that holds objects without `render`.
 
 The row objects you pass are given back unchanged to callbacks such as `onClickRow`, `onCellBlur` and `checkbox`, so `Date` values stay `Date` objects.
 
@@ -666,6 +672,24 @@ The header of an editable column shows a small pencil (2.20.0 ～). Pointing at 
 
 The pencil's color is `--teppen-table-editable-mark`. The pencil and the note are marked `data-teppen-part="editable-mark"` / `"editable-note"`.
 
+##### renderRowDetail (row detail)
+
+`renderRowDetail` adds a column of open / close buttons at the left edge (2.21.0 ～). Opening a row shows what `renderRowDetail(row)` returns right under it, across the whole width of the table; it stays in view when the table is scrolled sideways. Several rows can be open at once.
+
+```tsx
+<Table
+  rows={logs}
+  cols={cols}
+  renderRowDetail={(row) => <pre>{JSON.stringify(row.details, null, 2)}</pre>}
+  hasRowDetail={(row) => row.details != null} // rows without details have no button
+/>
+```
+
+- Open rows are remembered by row `id`: they stay open when rows are added or the same rows are read again, and close when their row is gone.
+- To decide which rows are open from the app (for example to keep them in the URL), pass `expandedRowIds` and update it in `onExpandedChange(ids)`.
+- The button is not part of the row's click: it does not call `onClickRow`. Text in the detail can be selected and copied as usual; cell selection and keyboard moves skip the detail.
+- The detail's background is `--teppen-table-detail-bg`. The parts are marked `data-teppen-part="expander"` (the button cell), `"expander-header"` and `"row-detail"`.
+
 ##### loading / noDataMessage
 
 Set `loading` while rows are being fetched. With no rows yet, "読み込み中…" / "Loading…" is shown instead of the empty message; with rows (for example while reloading), the rows stay visible under a light veil.
@@ -720,10 +744,11 @@ Colors, borders and corner radius come from CSS variables named `--teppen-table-
 | `--teppen-table-toast-bg` / `--teppen-table-toast-text` | "Copied" notice | `#1f2937` / `#ffffff` |
 | `--teppen-table-loading-veil` | Layer over the rows while loading | `rgb(255 255 255 / 0.6)` |
 | `--teppen-table-editable-mark` | The pencil in the header of an editable column | `#6b7280` |
+| `--teppen-table-detail-bg` | Background of an open row detail | `#f9fafb` |
 | `--teppen-table-pinned-border` | Line on the right edge of the pinned columns | `#cbd5e1` |
 | `--teppen-table-radius` | Corner radius of the table and the search bar | `0.375rem` |
 
-For finer control, the main parts carry a `data-teppen-part` attribute that CSS can target: `table`, `search-bar`, `condition`, `header`, `header-cell`, `body`, `row`, `cell`, `selection`, `pagination`, `range`, `toolbar-start`, `toolbar-end`, `editable-mark` and `editable-note`.
+For finer control, the main parts carry a `data-teppen-part` attribute that CSS can target: `table`, `search-bar`, `condition`, `header`, `header-cell`, `body`, `row`, `cell`, `selection`, `pagination`, `range`, `toolbar-start`, `toolbar-end`, `editable-mark`, `editable-note`, `expander`, `expander-header` and `row-detail`.
 
 ```css
 .employee-list [data-teppen-part="cell"] {
