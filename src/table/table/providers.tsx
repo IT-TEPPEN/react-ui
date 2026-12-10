@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
+import { ReactElement, ReactNode, useMemo, useState } from "react";
 import { DataRecord, TPropsTable, TTableColumn } from "./type";
 import { PagenationProvider } from "../pagenation";
 import { FilterProvider } from "../filter-v2";
@@ -110,82 +110,98 @@ export function TableProviders<T extends DataRecord>(
     [onChecked, onUnchecked, isChecked, selectAll]
   );
 
-  return (
-    <LocaleProvider locale={props.locale}>
-      <ColumnVisibilityProvider value={visibility}>
-        <ComponentProvider>
-          <TableIdGeneratorProvider id={props.id}>
-            <ColumnsWidthProvider
-              cols={cols as TTableColumn<DataRecord>[]}
-              initialWidths={props.initialCondition?.columnWidths}
-              checkbox={!!props.checkbox}
-              expander={!!props.renderRowDetail}
-            >
-              <FilterProvider
-                initialConditions={initialFilters}
-                initialMode={props.initialCondition?.filterMode}
-              >
-                <SortProvider
-                  initialSorts={
-                    props.initialCondition?.sorts ??
-                    (props.initialCondition?.sort
-                      ? [props.initialCondition.sort]
-                      : [])
-                  }
-                >
-                  <PagenationProvider
-                    rowCount={props.paging.rowCount}
-                    perPage={props.paging.perPage}
-                    currentPage={props.paging.currentPage}
-                  >
-                    <CheckboxProvider checkbox={checkbox}>
-                      <CheckboxStatusProvider>
-                        <ColumnsProvider
-                          cols={cols}
-                          errorHandler={props.errorHandler}
-                        >
-                          <EditFeedbackProvider>
-                            <EditProvider>
-                              <TablePropertyProvider>
-                                <RangeProvider>
-                                  <ShownRowsProvider>
-                                    <CopyProvider>
-                                      <CopiedMessage />
-                                      <PasteProvider
-                                        onUpdateRowFunction={
-                                          untyped.onUpdateRow
-                                        }
-                                        onPasteError={props.onPasteError}
-                                      >
-                                        <KeyboardSetting
-                                          enableDeprecatedCopy={
-                                            props.deprecatedOptions
-                                              ?.enableDeprecatedCopy
-                                          }
-                                        />
-                                        <ScrollXPositionProvider>
-                                          {props.children({
-                                            all: stableCols,
-                                            visible: cols,
-                                          })}
-                                        </ScrollXPositionProvider>
-                                      </PasteProvider>
-                                    </CopyProvider>
-                                  </ShownRowsProvider>
-                                </RangeProvider>
-                              </TablePropertyProvider>
-                            </EditProvider>
-                          </EditFeedbackProvider>
-                        </ColumnsProvider>
-                      </CheckboxStatusProvider>
-                    </CheckboxProvider>
-                  </PagenationProvider>
-                </SortProvider>
-              </FilterProvider>
-            </ColumnsWidthProvider>
-          </TableIdGeneratorProvider>
-        </ComponentProvider>
-      </ColumnVisibilityProvider>
-    </LocaleProvider>
+  const initialSorts =
+    props.initialCondition?.sorts ??
+    (props.initialCondition?.sort ? [props.initialCondition.sort] : []);
+
+  // Outermost first; each one can use the ones above it. The same tree as
+  // nesting them by hand, so adding one is a line here.
+  return nest(
+    [
+      // Language, hidden columns, sort buttons, element ids, column widths
+      (c) => <LocaleProvider locale={props.locale}>{c}</LocaleProvider>,
+      (c) => (
+        <ColumnVisibilityProvider value={visibility}>
+          {c}
+        </ColumnVisibilityProvider>
+      ),
+      (c) => <ComponentProvider>{c}</ComponentProvider>,
+      (c) => (
+        <TableIdGeneratorProvider id={props.id}>{c}</TableIdGeneratorProvider>
+      ),
+      (c) => (
+        <ColumnsWidthProvider
+          cols={cols as TTableColumn<DataRecord>[]}
+          initialWidths={props.initialCondition?.columnWidths}
+          checkbox={!!props.checkbox}
+          expander={!!props.renderRowDetail}
+        >
+          {c}
+        </ColumnsWidthProvider>
+      ),
+      // Conditions: search bar, sort, pages
+      (c) => (
+        <FilterProvider
+          initialConditions={initialFilters}
+          initialMode={props.initialCondition?.filterMode}
+        >
+          {c}
+        </FilterProvider>
+      ),
+      (c) => <SortProvider initialSorts={initialSorts}>{c}</SortProvider>,
+      (c) => (
+        <PagenationProvider
+          rowCount={props.paging.rowCount}
+          perPage={props.paging.perPage}
+          currentPage={props.paging.currentPage}
+        >
+          {c}
+        </PagenationProvider>
+      ),
+      // Rows: checkboxes, columns shown
+      (c) => <CheckboxProvider checkbox={checkbox}>{c}</CheckboxProvider>,
+      (c) => <CheckboxStatusProvider>{c}</CheckboxStatusProvider>,
+      (c) => (
+        <ColumnsProvider cols={cols} errorHandler={props.errorHandler}>
+          {c}
+        </ColumnsProvider>
+      ),
+      // Operations: editing, cell selection, copy and paste, keys, scroll
+      (c) => <EditFeedbackProvider>{c}</EditFeedbackProvider>,
+      (c) => <EditProvider>{c}</EditProvider>,
+      (c) => <TablePropertyProvider>{c}</TablePropertyProvider>,
+      (c) => <RangeProvider>{c}</RangeProvider>,
+      (c) => <ShownRowsProvider>{c}</ShownRowsProvider>,
+      (c) => (
+        <CopyProvider>
+          <CopiedMessage />
+          {c}
+        </CopyProvider>
+      ),
+      (c) => (
+        <PasteProvider
+          onUpdateRowFunction={untyped.onUpdateRow}
+          onPasteError={props.onPasteError}
+        >
+          <KeyboardSetting
+            enableDeprecatedCopy={props.deprecatedOptions?.enableDeprecatedCopy}
+          />
+          {c}
+        </PasteProvider>
+      ),
+      (c) => <ScrollXPositionProvider>{c}</ScrollXPositionProvider>,
+    ],
+    <>{props.children({ all: stableCols, visible: cols })}</>
   );
+}
+
+/**
+ * Wraps children in each wrapper, the first outermost:
+ * nest([a, b], children) is a(b(children)).
+ */
+function nest(
+  wrappers: ((children: ReactElement) => ReactElement)[],
+  children: ReactElement
+): ReactElement {
+  return wrappers.reduceRight((inner, wrap) => wrap(inner), children);
 }
