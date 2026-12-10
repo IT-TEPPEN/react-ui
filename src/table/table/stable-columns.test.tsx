@@ -95,7 +95,7 @@ test("a new onClickRow function does not redraw the rows", () => {
 
   // ...but a click calls the latest one.
   fireEvent.click(document.querySelector('tbody tr[data-testid="2"]')!);
-  expect(latest).toHaveBeenCalledWith(rows[1]);
+  expect(latest).toHaveBeenCalledWith(rows[1], expect.anything());
 });
 
 test("the latest onCellBlur is called", () => {

@@ -23,11 +23,11 @@ export function useExpandedRows(props: {
   // Rows that are gone are closed (an id that comes back starts closed).
   const rowIds = useMemo(
     () => new Set(props.rows.map((row) => row.id)),
-    [props.rows],
+    [props.rows]
   );
   const shown = useMemo(
     () => current.filter((id) => rowIds.has(id)),
-    [current, rowIds],
+    [current, rowIds]
   );
   useEffect(() => {
     if (!props.controlled && shown.length !== own.length) setOwn(shown);
@@ -54,11 +54,17 @@ export function useExpandedRows(props: {
       if (!controlled) setOwn(next);
       onChange?.(next);
     },
-    [],
+    []
+  );
+
+  // Also stays the same function (for onClickRow).
+  const isOpen = useMemo(
+    () => (id: TId) => latest.current.shown.includes(id),
+    []
   );
 
   const openIds = useMemo(() => new Set(shown), [shown]);
-  return { openIds, toggle };
+  return { openIds, toggle, isOpen };
 }
 
 const DETAIL_LINE = "inset 3px 0 0 var(--teppen-table-detail-line, #64748b)";

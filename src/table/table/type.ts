@@ -263,13 +263,26 @@ type TPaginationCondition = {
   page?: number;
 };
 
+/** The second argument of onClickRow: the clicked row's details. */
+export type TRowDetailControl = {
+  /** Whether the row's details are open. */
+  isOpen: boolean;
+  /** Opens or closes them (does nothing for a row without details). */
+  toggle: () => void;
+};
+
 export type TPropsTable<T extends DataRecord> = {
   id?: string;
   cols: TTableColumn<T>[];
   rows: DataObject<T>[];
   maxHeight?: string;
   maxWidth?: string;
-  onClickRow?: (row: DataObject<T>) => void;
+  /**
+   * Called on a click on a row outside the cells' text (a click on the text
+   * selects the cell). With renderRowDetail, the second argument opens and
+   * closes the row's details: `(row, { toggleDetail }) => toggleDetail()`.
+   */
+  onClickRow?: (row: DataObject<T>, detail: TRowDetailControl) => void;
   onUpdateRow?: (newRow: DataObject<T>, oldRow: DataObject<T>) => void;
   initialCondition?: {
     sort?: { key: string; asc?: boolean };

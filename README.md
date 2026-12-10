@@ -535,8 +535,23 @@ const saved = JSON.parse(localStorage.getItem("table") ?? "null");
 In `onClickRow`, you may define the behavior when a row is clicked. This is optional.
 
 ```ts
-type TOnClickRow = (row: DataObject) => void;
+type TOnClickRow = (row: DataObject, detail: TRowDetailControl) => void;
+
+type TRowDetailControl = {
+  isOpen: boolean; // whether the row's details are open (renderRowDetail)
+  toggle: () => void; // opens or closes them
+};
 ```
+
+A click on the text of a cell selects the cell, as without `onClickRow`, so cells can still be selected and copied. A click elsewhere on the row (the space around the text) calls `onClickRow`. Double-clicking a cell's text still edits it.
+
+With `renderRowDetail`, the second argument opens the row's details on a click on the row (2.21.0 ～):
+
+```tsx
+<Table rows={logs} cols={cols} renderRowDetail={renderDetail} onClickRow={(row, detail) => detail.toggle()} />
+```
+
+`toggle` does nothing for a row without details (`hasRowDetail`) or without `renderRowDetail`.
 
 ##### onUpdateRow
 
@@ -687,7 +702,7 @@ The pencil's color is `--teppen-table-editable-mark`. The pencil and the note ar
 
 - Open rows are remembered by row `id`: they stay open when rows are added or the same rows are read again, and close when their row is gone.
 - To decide which rows are open from the app (for example to keep them in the URL), pass `expandedRowIds` and update it in `onExpandedChange(ids)`.
-- The button is not part of the row's click: it does not call `onClickRow`.
+- The button is not part of the row's click: it does not call `onClickRow`. To open rows with a click on the row too, call `detail.toggle()` in `onClickRow` (see [onClickRow](#onclickrow)).
 - A line on the left joins an open row and its detail, so it is clear which row the detail belongs to and where it ends. The detail has its own background; the open row keeps its own.
 - The detail can hold any component, such as buttons that copy or edit what is shown. Clicks and keys there are its own: they do not select cells or call `onClickRow`.
 - Copying cells is not changed: a range of cells over an open row copies the cells only, and its frame leaves out the detail. Text in the detail can be selected with the mouse and copied as usual; Ctrl+A (⌘A) after clicking into the detail selects that detail only. Keyboard moves skip the detail.

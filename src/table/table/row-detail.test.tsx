@@ -307,3 +307,63 @@ test("buttons and inputs in the details work, and keys there are not taken by th
   fireEvent.click(button);
   expect(onCopy).toHaveBeenCalledWith("1");
 });
+
+describe("onClickRow can open the row's details", () => {
+  // The space of a cell outside its text: a click there reaches the row.
+  const rowSpace = (rowIndex: number) =>
+    document.getElementById(`ReactUI:Table:R:Cell-${rowIndex}-0`)!;
+  // The text of a cell: a click there only selects the cell.
+  const cellText = (rowIndex: number) =>
+    document.getElementById(`ReactUI:Table:R:Cell-${rowIndex}-0`)!.firstElementChild!;
+
+  test("a click on the row toggles its details; a click on the text selects the cell", () => {
+    const seen: boolean[] = [];
+    const { details } = renderTable({
+      onClickRow: (_row, detail) => {
+        seen.push(detail.isOpen);
+        detail.toggle();
+      },
+    });
+    fireEvent.click(rowSpace(1));
+    expect(details()).toEqual(["2"]);
+    fireEvent.click(rowSpace(1));
+    expect(details()).toEqual([]);
+    expect(seen).toEqual([false, true]);
+
+    act(() => {
+      fireEvent.mouseDown(cellText(0));
+      fireEvent.mouseUp(document);
+      fireEvent.click(cellText(0));
+      jest.advanceTimersByTime(50);
+    });
+    expect(details()).toEqual([]);
+    expect(document.querySelector('[data-teppen-part="selection"]')).not.toBeNull();
+  });
+
+  test("toggle does nothing for a row without details, or without renderRowDetail", () => {
+    const { details } = renderTable({
+      hasRowDetail: (row) => row.details !== null,
+      onClickRow: (_row, detail) => detail.toggle(),
+    });
+    fireEvent.click(rowSpace(2)); // row 3 has no details
+    expect(details()).toEqual([]);
+    cleanup();
+
+    const onClickRow = jest.fn((_row, detail) => detail.toggle());
+    render(<Table id="R" cols={cols} rows={makeRows(2)} onClickRow={onClickRow} />);
+    fireEvent.click(rowSpace(0));
+    expect(onClickRow.mock.calls[0][1].isOpen).toBe(false);
+    expect(document.querySelector('[data-teppen-part="row-detail"]')).toBeNull();
+  });
+
+  test("with expandedRowIds, toggle asks the app through onExpandedChange", () => {
+    const onExpandedChange = jest.fn();
+    renderTable({
+      expandedRowIds: ["1"],
+      onExpandedChange,
+      onClickRow: (_row, detail) => detail.toggle(),
+    });
+    fireEvent.click(rowSpace(1));
+    expect(onExpandedChange).toHaveBeenCalledWith(["1", "2"]);
+  });
+});

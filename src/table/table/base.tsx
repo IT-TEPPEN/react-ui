@@ -3,6 +3,7 @@
 import { useTable } from "./hook";
 import { TableHeaderElement } from "../header/header";
 import {
+  DataObject,
   DataRecord,
   TConditionalFormatting,
   TPropsTable,
@@ -205,7 +206,7 @@ function BaseTable<T extends DataRecord>(
   );
   const untyped = props as unknown as TPropsTable<DataRecord>;
   // Only called on a click, so a new function need not redraw the rows.
-  const onClickRow = useStableCallback(untyped.onClickRow);
+  const onClickRowProp = useStableCallback(untyped.onClickRow);
   const { hiddenKeys } = useColumnVisibility();
   const { reset: resetRange } = useRangeActionContext();
 
@@ -233,11 +234,33 @@ function BaseTable<T extends DataRecord>(
   // Rows opened to show renderRowDetail, kept by id.
   const hasDetail = !!props.renderRowDetail;
   const hasRowDetail = untyped.hasRowDetail;
-  const { openIds, toggle: toggleDetail } = useExpandedRows({
+  const {
+    openIds,
+    toggle: toggleDetail,
+    isOpen: isDetailOpen,
+  } = useExpandedRows({
     rows: untyped.rows,
     controlled: props.expandedRowIds,
     onChange: props.onExpandedChange,
   });
+  // onClickRow gets the row's details to open them on a click on the row.
+  const latestDetail = useRef({ hasDetail, hasRowDetail });
+  latestDetail.current = { hasDetail, hasRowDetail };
+  const onClickRow = useMemo(
+    () =>
+      onClickRowProp &&
+      ((row: DataObject<DataRecord>) => {
+        const { hasDetail, hasRowDetail } = latestDetail.current;
+        const canOpen = hasDetail && (!hasRowDetail || hasRowDetail(row));
+        onClickRowProp(row, {
+          isOpen: canOpen && isDetailOpen(row.id),
+          toggle: () => {
+            if (canOpen) toggleDetail(row.id);
+          },
+        });
+      }),
+    [onClickRowProp]
+  );
   const detailId = (rowId: string | number) =>
     `${IdGenerator.getTableId()}:Detail-${rowId}`;
   const allColumnCount =

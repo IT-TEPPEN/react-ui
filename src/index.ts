@@ -12,6 +12,7 @@ export type {
   TFilterOperator,
   TTableCondition,
   TCellSortValue,
+  TRowDetailControl,
 } from "./table/table/type";
 export type {
   TErrorValidation,
