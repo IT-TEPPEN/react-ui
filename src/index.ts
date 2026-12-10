@@ -1,4 +1,4 @@
-export { Table } from "./table";
+export { Table, ServerSideTable } from "./table";
 export { FileUploader, useFileUploader } from "./file-uploader";
 
 export type {
@@ -14,6 +14,12 @@ export type {
   TCellSortValue,
   TRowDetailControl,
 } from "./table/table/type";
+export type {
+  TPropsServerSideTable,
+  TServerSideColumn,
+  TServerSideQuery,
+  TServerSideCondition,
+} from "./table/server-side";
 export type {
   TErrorValidation,
   TStringValidateOption,
