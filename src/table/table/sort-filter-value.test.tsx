@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import Table from "./base";
 import { TTableColumn } from "./type";
-import { buildKeywordTextGetter } from "../filter-v2/keyword";
+import { buildKeywordTextGetter } from "../filter/keyword";
 import { addCondition as addConditionInPanel, searchBox, shownOptions as listedOptions } from "../../search-bar/condition-search-bar/test-helpers";
 
 type Row = { owner: string; score: number };

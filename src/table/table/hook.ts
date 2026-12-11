@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
 import { DataObject, DataRecord, TPropsTable } from "./type";
 import { useColumnVisibility } from "../column-visibility";
-import { usePageContext } from "../pagenation/providers";
+import { usePageContext } from "../pagination/providers";
 import {
   useSortActionContext,
   useSortStateContext,
   useSortTimingContext,
 } from "../sort/provider";
-import { useFilterFunctions, useFilterState } from "../filter-v2/context";
-import { fromCondition } from "../filter-v2/public";
-import { buildKeywordTextGetter } from "../filter-v2/keyword";
+import { useFilterFunctions, useFilterState } from "../filter/context";
+import { fromCondition } from "../filter/public";
+import { buildKeywordTextGetter } from "../filter/keyword";
 import { filterValueOf } from "./column-options";
 import { useColumnsWidthState } from "../header";
 

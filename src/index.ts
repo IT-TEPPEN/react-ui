@@ -24,7 +24,7 @@ export type {
   TErrorValidation,
   TStringValidateOption,
   TNumberValidateOption,
-} from "./table/libs/generate-validate-function";
+} from "./table/lib/generate-validate-function";
 export type { TPasteError } from "./table/paste/types";
 export type { TLocale } from "./table/locale/messages";
 export type { Options } from "./select-box";

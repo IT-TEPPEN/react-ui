@@ -1,4 +1,4 @@
-import type { TErrorValidation } from "../libs/generate-validate-function";
+import type { TErrorValidation } from "../lib/generate-validate-function";
 
 /** Language of the messages the table shows by itself. */
 export type TLocale = "ja" | "en";

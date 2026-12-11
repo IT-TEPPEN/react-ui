@@ -9,8 +9,8 @@ import type {
 } from "./type";
 import { TableProviders } from "../table/providers";
 import { TableView } from "../table/view";
-import { useFilterState } from "../filter-v2/context";
-import { fromCondition } from "../filter-v2/public";
+import { useFilterState } from "../filter/context";
+import { fromCondition } from "../filter/public";
 import { useSortStateContext } from "../sort/provider";
 import { useColumnsWidthState } from "../header";
 import { useColumnVisibility } from "../column-visibility";

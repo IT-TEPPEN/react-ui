@@ -6,7 +6,7 @@ import {
   TErrorValidation,
   TNumberValidateOption,
   TStringValidateOption,
-} from "../libs/generate-validate-function";
+} from "../lib/generate-validate-function";
 
 /**
  * A row's values. Besides text, numbers and dates, a value can be null
