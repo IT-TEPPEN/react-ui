@@ -18,7 +18,6 @@ import { ShownRowsProvider } from "../shown-rows/provider";
 import { CopiedMessage } from "../copy/components";
 import { TableIdGeneratorProvider } from "../id";
 import { ColumnsWidthProvider, ScrollXPositionProvider } from "../header";
-import { ComponentProvider } from "./component-provider";
 import { LocaleProvider } from "../locale/provider";
 import { MESSAGES } from "../locale/messages";
 import { toCondition } from "../filter/public";
@@ -118,14 +117,13 @@ export function TableProviders<T extends DataRecord>(
   // nesting them by hand, so adding one is a line here.
   return nest(
     [
-      // Language, hidden columns, sort buttons, element ids, column widths
+      // Language, hidden columns, element ids, column widths
       (c) => <LocaleProvider locale={props.locale}>{c}</LocaleProvider>,
       (c) => (
         <ColumnVisibilityProvider value={visibility}>
           {c}
         </ColumnVisibilityProvider>
       ),
-      (c) => <ComponentProvider>{c}</ComponentProvider>,
       (c) => (
         <TableIdGeneratorProvider id={props.id}>{c}</TableIdGeneratorProvider>
       ),

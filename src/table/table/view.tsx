@@ -18,7 +18,6 @@ import { useTableIdGenerator } from "../id";
 import { TableHeader, TableHeaderElement } from "../header/header";
 import { ColumnsWidthStyle } from "../header";
 import { Frame } from "../frame";
-import { useGenerateSortButton } from "./component-provider/provider";
 import { SelectBoxProvider } from "../../select-box/provider";
 import { useMessages } from "../locale/provider";
 import { useStableCallback } from "./stable-columns";
@@ -104,7 +103,6 @@ export function TableView<T extends DataRecord>(props: TTableViewProps<T>) {
       ? messages.noMatch
       : (props.noDataMessage ?? messages.noData);
   const IdGenerator = useTableIdGenerator();
-  const generateSortButton = useGenerateSortButton();
 
   // Rows opened to show renderRowDetail, kept by id.
   const hasDetail = !!props.renderRowDetail;
@@ -168,7 +166,6 @@ export function TableView<T extends DataRecord>(props: TTableViewProps<T>) {
           expander={hasDetail}
           rows={props.selectAllRows}
           maxWidth={props.maxWidth}
-          generateSortButton={generateSortButton}
         />
 
         <ColumnsWidthStyle

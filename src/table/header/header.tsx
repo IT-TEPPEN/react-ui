@@ -6,6 +6,7 @@ import { AllCheckbox } from "../checkbox/components";
 import { ConditionSearchBar } from "../../search-bar";
 import { useTableIdGenerator } from "../id";
 import { useFilter } from "../filter";
+import { SortButton } from "../sort";
 import {
   Target,
   TConditionChangeAction,
@@ -48,7 +49,6 @@ interface IPropsTableHeader<T extends DataRecord> {
   /** Rows the checkbox in the header checks (see checkbox.selectAll). */
   rows: DataObject<T>[];
   maxWidth?: string;
-  generateSortButton?: (columnKey: string) => React.ReactNode;
 }
 
 export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
@@ -247,7 +247,6 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
                 pinnedLeft={getColumn(col.key as string)?.pinnedLeft}
                 lastPinned={getColumn(col.key as string)?.lastPinned}
                 disableSort={!isSortable(col)}
-                generateSortButton={props.generateSortButton}
               />
             );
           })}
@@ -270,7 +269,6 @@ interface IPropsHeaderElement {
   pinnedLeft?: number;
   lastPinned?: boolean;
   disableSort?: boolean;
-  generateSortButton?: (columnKey: string) => React.ReactNode;
 }
 
 const HeaderElement = memo(function HE(props: IPropsHeaderElement) {
@@ -320,9 +318,7 @@ const HeaderElement = memo(function HE(props: IPropsHeaderElement) {
 
         <div ref={ref} className="flex items-center w-fit shrink-0 gap-1 px-1">
           {props.editable && <EditableMark title={props.editableTitle} />}
-          {!props.disableSort &&
-            props.generateSortButton &&
-            props.generateSortButton(props.keyName)}
+          {!props.disableSort && <SortButton columnKey={props.keyName} />}
         </div>
       </div>
       <div
