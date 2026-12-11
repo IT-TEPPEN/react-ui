@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useClientRows } from "./hook";
 import { DataRecord, TPropsTable, TTableColumn } from "./type";
 import {
@@ -24,10 +24,21 @@ import { TableView } from "./view";
 export default function Table<T extends DataRecord>(props: TPropsTable<T>) {
   const pagination =
     props.initialCondition?.pagination ?? props.initialCondition?.pagenation;
+  // sortable={false}: no column can be sorted.
+  const cols = useMemo(
+    () =>
+      props.sortable === false
+        ? props.cols.map(
+            (col) => ({ ...col, disableSort: true }) as TTableColumn<T>
+          )
+        : props.cols,
+    [props.cols, props.sortable]
+  );
 
   return (
     <TableProviders<T>
       {...props}
+      cols={cols}
       paging={{
         rowCount: props.rows.length,
         perPage:

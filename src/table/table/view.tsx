@@ -64,6 +64,8 @@ export type TTableViewProps<T extends DataRecord> = Pick<
   pageStepper?: ReactNode;
   /** Shown under the rows (e.g. the pages). */
   footer?: ReactNode;
+  /** Whether a word can be searched for in every column (TableHeader). */
+  keywordSearch?: boolean;
 };
 
 /**
@@ -159,6 +161,7 @@ export function TableView<T extends DataRecord>(props: TTableViewProps<T>) {
           }
           pageStepper={props.pageStepper}
           searchBar={props.searchBar}
+          keywordSearch={props.keywordSearch}
           toolbarStart={props.toolbarStart}
           toolbarEnd={props.toolbarEnd}
           editableMark={props.editableHint?.header !== false}

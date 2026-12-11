@@ -17,6 +17,11 @@ import { Options } from "../../../select-box";
 export type Target = {
   key: string;
   label: string;
+  /**
+   * The conditions this target can use, by operator name (e.g. "eq",
+   * "like"). All conditions of its type when omitted.
+   */
+  operators?: readonly string[];
 } & (
   | {
       type: "string" | "number" | "date" | "datetime";

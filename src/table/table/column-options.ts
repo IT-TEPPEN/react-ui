@@ -32,6 +32,7 @@ export function isSortable<T extends DataRecord>(col: TTableColumn<T>) {
  */
 export function isFilterable<T extends DataRecord>(col: TTableColumn<T>) {
   if (col.disableFilter === true) return false;
+  if (col.filterOperators && col.filterOperators.length === 0) return false;
   return rendersOwnContent(col)
     ? col.disableFilter === false || !!col.filterValue
     : true;

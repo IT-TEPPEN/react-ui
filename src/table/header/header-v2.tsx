@@ -32,6 +32,11 @@ interface IPropsTableHeader<T extends DataRecord> {
   pageStepper?: React.ReactNode;
   /** false: no search bar (see the Table prop searchBar). */
   searchBar?: boolean;
+  /**
+   * Whether a word can be searched for in every column (typed, then
+   * Enter). By default, when some column can be filtered.
+   */
+  keywordSearch?: boolean;
   /** At the left / right end of the band with the search bar. */
   toolbarStart?: React.ReactNode;
   toolbarEnd?: React.ReactNode;
@@ -108,7 +113,11 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
     .filter((col) => isFilterable(col))
     .filter((col) => !!col.label)
     .map((col): Target => {
-      const base = { key: col.key.toString(), label: col.label as string };
+      const base = {
+        key: col.key.toString(),
+        label: col.label as string,
+        operators: col.filterOperators,
+      };
       return col.type === "select"
         ? { ...base, type: col.type, options: col.options }
         : { ...base, type: col.type };
@@ -116,19 +125,25 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
 
   // Keyed on the content, so that a new cols array with the same columns
   // (e.g. defined inline) does not reset a condition being entered.
-  const targetsKey = JSON.stringify([messages.allColumns, columnTargets]);
+  const keywordSearch = props.keywordSearch ?? columnTargets.length > 0;
+  const targetsKey = JSON.stringify([
+    messages.allColumns,
+    keywordSearch,
+    columnTargets,
+  ]);
   const targets = useMemo(
-    () =>
-      columnTargets.length === 0
-        ? []
-        : [
+    (): Target[] => [
+      ...(keywordSearch
+        ? [
             {
               key: KEYWORD_TARGET_KEY,
               label: messages.allColumns,
               type: "string" as const,
             },
-            ...columnTargets,
-          ],
+          ]
+        : []),
+      ...columnTargets,
+    ],
     [targetsKey]
   );
 

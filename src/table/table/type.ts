@@ -148,6 +148,12 @@ export type TColumnProperty<T extends DataRecord> = {
    */
   disableFilter?: boolean;
   /**
+   * The conditions the search bar offers for the column, e.g. `["eq",
+   * "in"]` (all conditions of the column's type when omitted). An empty
+   * list turns filtering off for the column, like disableFilter.
+   */
+  filterOperators?: TFilterOperator[];
+  /**
    * Keeps the column at the left edge while scrolling sideways. Only columns
    * from the left edge can be pinned (e.g. the first two); a pinned column
    * after an unpinned one is ignored with a warning.
@@ -280,7 +286,7 @@ export type TPropsTable<T extends DataRecord> = {
   /**
    * Called on a click on a row outside the cells' text (a click on the text
    * selects the cell). With renderRowDetail, the second argument opens and
-   * closes the row's details: `(row, { toggleDetail }) => toggleDetail()`.
+   * closes the row's details: `(row, detail) => detail.toggle()`.
    */
   onClickRow?: (row: DataObject<T>, detail: TRowDetailControl) => void;
   onUpdateRow?: (newRow: DataObject<T>, oldRow: DataObject<T>) => void;
@@ -355,6 +361,12 @@ export type TPropsTable<T extends DataRecord> = {
    * navigation).
    */
   searchBar?: boolean;
+  /**
+   * false turns sorting off for every column (no sort buttons), e.g. for a
+   * list kept in time order. A sort given in initialCondition still applies,
+   * so the order can be fixed there.
+   */
+  sortable?: boolean;
   /**
    * false shows every row and no page navigation (the rows shown, page
    * numbers, rows per page). "auto" hides the navigation while the rows fit

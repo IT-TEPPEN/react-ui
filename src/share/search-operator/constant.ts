@@ -182,16 +182,20 @@ export type T_DEFAULT_SEARCH_OPERATOR =
 export type T_SEARCH_INPUT_TYPE = T_DEFAULT_SEARCH_OPERATOR["inputType"];
 
 /**
- * Operators that can be used for a target. The all-columns keyword target
- * only supports like / not like.
+ * Operators that can be used for a target: those of its type, limited to
+ * target.operators when given. The all-columns keyword target only
+ * supports like / not like.
  */
 export function usableOperatorsFor(target: {
   key: string;
   type: T_DEFAULT_SEARCH_OPERATOR["type"];
+  /** Only these operators (by name, e.g. "eq"), when given. */
+  operators?: readonly string[];
 }): T_DEFAULT_SEARCH_OPERATOR[] {
   return DEFAULT_SEARCH_OPERATOR.filter(
     (o) =>
       o.type === target.type &&
+      (!target.operators || target.operators.includes(o.key.split(":")[1])) &&
       (target.key !== KEYWORD_TARGET_KEY ||
         o.key === "string:like" ||
         o.key === "string:not_like")

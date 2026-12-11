@@ -110,6 +110,10 @@ export type TMessages = {
     title: string;
     showAll: string;
   };
+  /** ServerSideTable: the button that loads more rows. */
+  loadMore: string;
+  /** ServerSideTable: how many rows are loaded, e.g. "50 件". */
+  loadedRows: (count: number) => string;
   /** Row range under the table, e.g. "1–20 of 36". */
   range: (from: number, to: number, total: number) => string;
 };
@@ -231,6 +235,8 @@ const ja: TMessages = {
   noData: "データがありません",
   noMatch: "条件に一致するデータがありません",
   loading: "読み込み中…",
+  loadMore: "さらに読み込む",
+  loadedRows: (count) => `${count.toLocaleString()} 件`,
   pagination: {
     label: "ページ送り",
     prev: "前へ",
@@ -390,6 +396,8 @@ const en: TMessages = {
   noData: "No data",
   noMatch: "No rows match the filters",
   loading: "Loading…",
+  loadMore: "Load more",
+  loadedRows: (count) => `${count.toLocaleString("en")} ${count === 1 ? "row" : "rows"}`,
   pagination: {
     label: "Pagination",
     prev: "Prev",

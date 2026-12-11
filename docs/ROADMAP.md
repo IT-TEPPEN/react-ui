@@ -19,19 +19,7 @@
 
 ### 2.22.0
 
-サーバー側で絞り込み・並べ替え・続きの取得をする表は、`Table` とは別の部品 `ServerSideTable` にする。全件を持つ前提の `Table` とは制約が大きく違うため、`Table` の中に分岐を足すと片方の修正でもう片方を壊しやすく、矛盾する指定（ページ送りと「さらに読み込む」など）も動かすまで分からない。一方、表を描く部分（見出し、行、セルの選択・コピー・貼り付け・編集、行の詳細、列幅・固定、検索バーの見た目、CSS 変数）は共有し、デザインや共通の機能は一度足せば両方に効くようにする。違うのは「表示する行を決める部分」だけ。
-
-名前は、Next.js の Server Component（サーバーで描画する部品）と取り違えないよう `ServerTable` ではなく `ServerSideTable` にする（ブラウザで動く部品）。
-
-PR を 2 つに分けて出す。
-
-| 機能 | 内容 | 規模 | 要望 |
-|---|---|---|---|
-| `Table` の中を分け直す | 「表示する行を決める部分」（絞り込み・並べ替え・ページ分け・件数・「すべて選ぶ」の対象）と「表を描く部分」に分ける。外から見た `Table` の動きは変えない（今のテストがそのまま通ること） | 中 | - |
-| `ServerSideTable` | `rows`（読み込み済みの行）を、絞り込み・並べ替えせずにサーバーが返した順で出す。検索バーと見出しの並べ替えは見た目・操作は同じで、条件（`filters` / `filterMode` / `sorts`、今と同じ形）を `onQueryChange` でアプリに渡す。`onQueryChange` は最初の描画と、検索・並べ替えの条件が変わったときだけ呼ぶ（列幅や `rows` の変化では呼ばないので、取得 → `rows` が変わる → また取得、の繰り返しにならない）。`hasMore` / `onLoadMore` / `loadingMore` で表の下に「さらに読み込む」（読み足している間も行は出したまま、ボタンだけ読み込み中）。条件が変わったら一番上に戻る。ページ送り・表示件数はなく、件数は読み込み済みの数。0 件で条件があるときは「条件に合う行がありません」。`checkbox.selectAll` は読み込み済みの行が対象。古い応答が後から届く問題はアプリ側で防ぐ（説明書に例を載せる） | 大 | 高 |
-| 書いたものだけ使える（`ServerSideTable`） | API にできることだけを出すため、既定では並べ替えも絞り込みもなし。列に `sortable: true` と書いた列だけ並べ替え、`filterOperators`（例：`["eq", "in"]`）を書いた列だけ検索バーに出し、出す条件も書いたものだけ。全列の検索（言葉を打って Enter）は `keywordSearch` を書いたときだけ。どれもなければ検索バーは出さない。列の型から `sortValue` / `filterValue` / `disableSort` / `disableFilter` を外し、ページ送りの指定（`pagination`、`rowCountPerPageOptions` など）も書けないようにする | 中 | 高 |
-| 出す条件を絞る（`Table`） | 列の `filterOperators` を `Table` でも使えるようにし、検索バーに出す条件を絞る | 小 | - |
-| 表全体の並べ替えを止める（`Table`） | `sortable={false}` で全列の並べ替えを止める（時系列で固定する一覧など）。列ごとの `disableSort` を全列に書かなくて済む | 小 | - |
+対応済み（下の「対応済み」を参照）。
 
 ### やらないこと
 
@@ -54,6 +42,7 @@ PR を 2 つに分けて出す。
 
 ## 対応済み
 
+- 2.22.0（予定）：`ServerSideTable`（サーバー側で絞り込み・並べ替え・続きの取得をする表。`rows` をそのまま出し、条件は `onQueryChange`、続きは `hasMore` / `onLoadMore` / `loadingMore` の「さらに読み込む」。並べ替え・絞り込みは列に `sortable` / `filterOperators` を書いたものだけ、全列の検索は `keywordSearch` のときだけ。表を描く部分は `Table` と共有し、`Table` の中を「表示する行を決める部分」と「表を描く部分」に分けた）。`Table` の `sortable={false}`（表全体の並べ替えを止める。`initialCondition` の並び順は効く）と、列の `filterOperators`（検索バーに出す条件を絞る）
 - 2.21.0：行の値に `null`・真偽値・オブジェクト（`null` は空欄として表示・コピー・「空欄」に一致・並べ替えで最後、真偽値は false → true、オブジェクトは `render` で表示し `sortValue` / `filterValue` がなければ並べ替え・絞り込みの対象外）。行を開いて詳細（`renderRowDetail`、`hasRowDetail`、`expandedRowIds` / `onExpandedChange`。開いた行は id で覚え、詳細は横にスクロールしても見える位置に出す。範囲選択・キー移動は詳細を飛ばす）
 - 2.20.0：検索バーの帯の左右に部品を置く（`toolbarStart` / `toolbarEnd`）。検索バーとページ送りを消す（`searchBar={false}`、`pagination={false}` / `"auto"`）。見出しに部品（`renderHeader`。`label` は列の名前として残す）。編集できる列の見出しに鉛筆（マウスを乗せると編集のしかた。`editableHint.header` で消せる）、編集できるセルを選んだときの一言（`editableHint.cell`、既定はオフ）。入力欄の行ごとの名前（`cellAriaLabel`）。`onCellBlur` の5番目の引数 `cancelEditing` で、確認ダイアログでキャンセルしたら保存せずに編集を終える
 - 2.19.0：表の上にもページ送り（検索バーの右に「件数 ‹ ›」、スマホでは検索バーの下）。ページを替えたら新しいページの1件目から表示。`paginationPosition="bottom"` で下だけ

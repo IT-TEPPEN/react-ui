@@ -7,6 +7,7 @@ This is a React component library that provides some useful UI elements for your
 This library includes the following components:
 
 - Table: A simple Table. (1.0.0 ～) (※ Not compatible with 0.\*.\*)
+- ServerSideTable: The same table for rows that the server filters, sorts and loads in parts, such as audit logs. (2.22.0 ～)
 - FileUploader: A drop area and file picker with file type and size checks.
 
 ## Installation
@@ -293,7 +294,7 @@ Emptying several cells (Delete / Backspace) and filling down (Ctrl+D) change man
 
 #### Arguments
 
-The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `columnSelector`, `editableHint`, `renderRowDetail`, `hasRowDetail`, `expandedRowIds`, `onExpandedChange`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
+The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `sortable`, `columnSelector`, `editableHint`, `renderRowDetail`, `hasRowDetail`, `expandedRowIds`, `onExpandedChange`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
 
 All of these types are exported from the package, e.g. `import type { TTableColumn, TPropsTable } from "@teppen/react-ui";`.
 
@@ -339,6 +340,7 @@ export type TTableColumn = {
   type: TColumnType;
   disableSort?: boolean;
   disableFilter?: boolean;
+  filterOperators?: TFilterOperator[]; // conditions the search bar offers, e.g. ["eq", "in"] (2.22.0 ～)
   sortValue?: (row: DataObject) => string | number | Date | null | undefined; // value to sort by
   filterValue?: (row: DataObject) => string | number | Date | null | undefined; // value to filter / search by
   options: { value: string; label: string }[]; // Only When "type" is "select"
@@ -651,6 +653,18 @@ When the page changes (‹ ›, a page number, the rows-per-page select, or a fi
 
 `searchBar={false}` hides the search bar, for a small table. The column headers (sorting, column widths) stay. Filters given in `initialCondition.filters` still apply. The band stays when it has something else to show (`toolbarStart` / `toolbarEnd`, the column selector, the page navigation); without them it is left out.
 
+##### sortable
+
+`sortable={false}` (2.22.0 ～) turns sorting off for every column: no sort buttons, and Shift+click does nothing. A sort given in `initialCondition` still applies, so a list can be kept in a fixed order, for example the newest first:
+
+```tsx
+<Table rows={logs} cols={cols} sortable={false} initialCondition={{ sort: { key: "at", asc: false } }} />
+```
+
+##### filterOperators (column)
+
+`filterOperators` (2.22.0 ～) limits the conditions the search bar offers for a column, e.g. `["eq", "neq"]` for a code that is never searched by part. The names are those of `TFilterOperator` (`eq`, `neq`, `like`, `not_like`, `gt`, `gte`, `lt`, `lte`, `is_null`, `is_not_null`, `in`, `not_in`); select columns use `in` / `not_in` for "is" / "is not". An empty list keeps the column out of the search bar, like `disableFilter`.
+
 ##### columnSelector
 
 `columnSelector` shows a "表示列" / "Columns" button next to the search bar. It opens a list of the columns with a checkbox each, so the user can choose which columns are shown.
@@ -766,7 +780,7 @@ Colors, borders and corner radius come from CSS variables named `--teppen-table-
 | `--teppen-table-pinned-border` | Line on the right edge of the pinned columns | `#cbd5e1` |
 | `--teppen-table-radius` | Corner radius of the table and the search bar | `0.375rem` |
 
-For finer control, the main parts carry a `data-teppen-part` attribute that CSS can target: `table`, `search-bar`, `condition`, `header`, `header-cell`, `body`, `row`, `cell`, `selection`, `pagination`, `range`, `toolbar-start`, `toolbar-end`, `editable-mark`, `editable-note`, `expander`, `expander-header` and `row-detail`.
+For finer control, the main parts carry a `data-teppen-part` attribute that CSS can target: `table`, `search-bar`, `condition`, `header`, `header-cell`, `body`, `row`, `cell`, `selection`, `pagination`, `range`, `toolbar-start`, `toolbar-end`, `editable-mark`, `editable-note`, `expander`, `expander-header`, `row-detail` and `load-more` (ServerSideTable).
 
 ```css
 .employee-list [data-teppen-part="cell"] {
@@ -844,6 +858,90 @@ type TConditionalFormatting = {
   style: string;
 };
 ```
+
+### ServerSideTable Component (2.22.0 ～)
+
+`Table` holds every row and filters, sorts and pages them in the browser. When there are too many rows to load at once (audit logs, histories), searching only the loaded rows would miss rows on the server, and sorting them would sort only what was loaded. `ServerSideTable` is for such rows: the server filters and sorts them and returns them in parts; the table shows what it is given and tells the app what to load.
+
+It draws the same table as `Table`: the search bar and headers look and work the same, and cell selection, copy and paste, editing, row details, column widths and pinning, the column selector, checkboxes and the `--teppen-table-*` variables are all shared.
+
+```tsx
+import { ServerSideTable, type TServerSideColumn, type TServerSideQuery } from "@teppen/react-ui";
+
+const cols: TServerSideColumn<AuditEvent>[] = [
+  { key: "at", type: "datetime", label: "日時", render: formatDate, sortable: true },
+  { key: "actor", type: "string", label: "誰が", filterOperators: ["eq"] },
+  { key: "action", type: "select", label: "操作", options: actions, filterOperators: ["in"] },
+  { key: "ip", type: "string", label: "IP アドレス" }, // not sorted or filtered
+];
+
+function AuditLog() {
+  const [rows, setRows] = useState<AuditEvent[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const query = useRef<TServerSideQuery | null>(null);
+
+  // A new query: start again from the first rows.
+  const onQueryChange = async (q: TServerSideQuery) => {
+    query.current = q;
+    setLoading(true);
+    setLoadingMore(false); // a "load more" for the old query no longer counts
+    const page = await fetchAuditLog(q, null);
+    if (query.current !== q) return; // an older query: a newer one is on its way
+    setRows(page.items);
+    setCursor(page.next);
+    setLoading(false);
+  };
+
+  // More rows for the same query, after the ones loaded.
+  const onLoadMore = async () => {
+    const q = query.current;
+    setLoadingMore(true);
+    const page = await fetchAuditLog(q!, cursor);
+    if (query.current !== q) return;
+    setRows((loaded) => [...loaded, ...page.items]);
+    setCursor(page.next);
+    setLoadingMore(false);
+  };
+
+  return (
+    <ServerSideTable
+      rows={rows}
+      cols={cols}
+      initialCondition={{ sorts: [{ key: "at", asc: false }] }}
+      onQueryChange={onQueryChange}
+      hasMore={cursor !== null}
+      onLoadMore={onLoadMore}
+      loading={loading}
+      loadingMore={loadingMore}
+    />
+  );
+}
+```
+
+How it differs from `Table`:
+
+| | Table | ServerSideTable |
+|---|---|---|
+| `rows` | Every row | The rows loaded so far, in the order the server returned them. The table neither filters nor sorts them |
+| Search bar / sort buttons | The table filters / sorts | They look and work the same; the conditions go to `onQueryChange` |
+| What can be sorted / searched | Every column, unless turned off (`disableSort`, `disableFilter`) | Only what the columns allow: `sortable: true`, `filterOperators`. The all-columns search only with `keywordSearch` |
+| Pages | Page navigation, rows per page | None. "さらに読み込む" / "Load more" under the rows (`hasMore`, `onLoadMore`) |
+| Count under the rows | "1–50 of 230" | The rows loaded, e.g. "50 件" |
+| Header checkbox | `checkbox.selectAll` | The rows loaded |
+| `sortValue` / `filterValue` | Used | Not available (the server compares the values) |
+
+- `onQueryChange(query)` is called when the table first renders and whenever the user changes the filters or the sort; not when rows, column widths or hidden columns change, so loading rows does not ask for rows again. `query` is `{ filters, filterMode, sorts }`, with filters in the same form as in `Table` (`TFilter`: `key`, `operator`, `value`); convert them to the parameters of your API. After a new query the table goes back to its first row.
+- Responses can arrive out of order when the user changes the conditions quickly. Keep only the response for the latest query, as in the example (or cancel the older request with an `AbortController`).
+- Columns can be sorted only with `sortable: true`, and appear in the search bar only with `filterOperators`, which also limits the conditions offered (see [filterOperators](#filteroperators-column)). Only the server knows what it can do, so nothing is offered unless the column says so. With nothing to search by, there is no search bar.
+- `keywordSearch` lets the user type a word and press Enter to search every column: a filter `{ key: "*", operator: "like", value }`.
+- `hasMore` shows "さらに読み込む" / "Load more" under the rows; `onLoadMore` is called when it is pressed. Add the new rows after the loaded ones. While `loadingMore` is set, the button waits and the rows stay as they are. The new rows come after the loaded ones, so the place being read and the open row details do not move.
+- `loading` works as in `Table`: "読み込み中…" with no rows, a light veil over the rows while they are loaded again.
+- With no rows, "条件に一致するデータがありません" is shown when there are conditions, otherwise `noDataMessage`.
+- `initialCondition` takes `filters`, `filterMode`, `sorts`, `columnWidths` and `hiddenColumns`. `onConditionChange` reports the same, whenever one changes, to save the view; fetch with `onQueryChange`.
+- The arguments shared with `Table` work the same: `id`, `onClickRow`, `onUpdateRow`, `onPasteError`, `errorHandler`, `locale`, `noDataMessage`, `toolbarStart`, `toolbarEnd`, `columnSelector`, `editableHint`, `renderRowDetail` and the other row-detail arguments, `className`, `style`, `applyRowFormatting`, `checkbox` (without `selectAll`), `conditionalFormattings`, `maxHeight` and `maxWidth`. Arguments about pages (`pagination`, `paginationPosition`, `rowCountPerPageOptions`) and `searchBar` / `sortable` are not available.
+- The part under the rows is marked `data-teppen-part="load-more"`.
 
 ### FileUploader Component
 
