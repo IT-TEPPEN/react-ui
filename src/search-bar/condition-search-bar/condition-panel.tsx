@@ -30,8 +30,13 @@ const ORDER: Record<string, string[]> = {
 /** The conditions offered for a column, in the order shown. */
 function panelOperators(target: Target): TOperator[] {
   // Select columns take one or more values: "is" / "is not" are in / not in.
-  const operators = usableOperatorsFor(target).filter(
-    (o) => o.key !== "select:eq" && o.key !== "select:neq"
+  // A column that allows only eq / neq (filterOperators) gets one value.
+  const usable = usableOperatorsFor(target);
+  const has = (key: string) => usable.some((o) => o.key === key);
+  const operators = usable.filter(
+    (o) =>
+      !(o.key === "select:eq" && has("select:in")) &&
+      !(o.key === "select:neq" && has("select:not_in"))
   );
   const order = ORDER[target.type];
   if (!order) return operators;
@@ -52,8 +57,9 @@ const datetimeText = (d: Date) =>
 function initialState(target: Target, initial?: Condition) {
   const operators = panelOperators(target);
   let key: string = initial?.operator.key ?? operators[0]?.key ?? "";
-  if (key === "select:eq") key = "select:in";
-  if (key === "select:neq") key = "select:not_in";
+  const offered = (k: string) => operators.some((o) => o.key === k);
+  if (key === "select:eq" && !offered(key)) key = "select:in";
+  if (key === "select:neq" && !offered(key)) key = "select:not_in";
 
   let text = "";
   let checked: string[] = [];
@@ -130,7 +136,7 @@ export function ConditionPanel(props: {
   // Start in the value (or the first option).
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>(
-      "[data-panel-value], input[type=checkbox], [aria-pressed=true]"
+      "[data-panel-value], input[type=checkbox], input[type=radio], [aria-pressed=true]"
     );
     first?.focus();
   }, []);
@@ -182,6 +188,10 @@ export function ConditionPanel(props: {
         input = { type: "single datetime", payload: { value } };
         break;
       }
+      case "select":
+        if (checked.length !== 1) return messages.search.needOneChoice;
+        input = { type: "select", payload: { value: checked[0] } };
+        break;
       case "multi select":
         if (checked.length === 0) return messages.search.needChoice;
         // In the order of the options, not the order they were checked.
@@ -303,7 +313,35 @@ export function ConditionPanel(props: {
         </div>
       )}
 
-      {needsValue && operator.inputType !== "multi select" && (
+      {needsValue && operator.inputType === "select" && (
+        <div
+          role="radiogroup"
+          aria-label={props.target.label}
+          className="grid gap-0.5 max-h-44 overflow-y-auto"
+        >
+          {options.map((o) => (
+            <label
+              key={o.value}
+              className="flex items-center gap-2 px-1 py-0.5 rounded cursor-pointer hover:bg-[color:var(--teppen-table-active,rgb(36_89_214/0.1))]"
+            >
+              <input
+                type="radio"
+                name={valueId}
+                checked={checked[0] === o.value}
+                onChange={() => {
+                  setError(null);
+                  setChecked([o.value]);
+                }}
+              />
+              {o.label}
+            </label>
+          ))}
+        </div>
+      )}
+
+      {needsValue &&
+        operator.inputType !== "multi select" &&
+        operator.inputType !== "select" && (
         <input
           id={valueId}
           data-panel-value=""
@@ -350,7 +388,9 @@ export function ConditionPanel(props: {
             needsValue &&
             (operator.inputType === "multi select"
               ? messages.search.needChoice
-              : messages.search.needValue)
+              : operator.inputType === "select"
+                ? messages.search.needOneChoice
+                : messages.search.needValue)
           )}
         </div>
       )}

@@ -53,6 +53,7 @@ export type TMessages = {
     escapeKey: string;
     needValue: string;
     needChoice: string;
+    needOneChoice: string;
     valuePlaceholder: string;
     /** "+ N" for conditions folded away, and its accessible name. */
     more: (count: number) => string;
@@ -224,6 +225,7 @@ const ja: TMessages = {
     escapeKey: "閉じる",
     needValue: "値を入れてください",
     needChoice: "1つ以上選んでください",
+    needOneChoice: "1つ選んでください",
     valuePlaceholder: "値",
     more: (count) => `ほか${count}件`,
     moreLabel: (count) => `ほかの条件${count}件をすべて表示`,
@@ -385,6 +387,7 @@ const en: TMessages = {
     escapeKey: "close",
     needValue: "Enter a value",
     needChoice: "Choose at least one",
+    needOneChoice: "Choose one",
     valuePlaceholder: "Value",
     more: (count) => `+${count} more`,
     moreLabel: (count) => `Show ${count} more conditions`,

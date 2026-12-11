@@ -663,7 +663,7 @@ When the page changes (‹ ›, a page number, the rows-per-page select, or a fi
 
 ##### filterOperators (column)
 
-`filterOperators` (2.22.0 ～) limits the conditions the search bar offers for a column, e.g. `["eq", "neq"]` for a code that is never searched by part. The names are those of `TFilterOperator` (`eq`, `neq`, `like`, `not_like`, `gt`, `gte`, `lt`, `lte`, `is_null`, `is_not_null`, `in`, `not_in`); select columns use `in` / `not_in` for "is" / "is not". An empty list keeps the column out of the search bar, like `disableFilter`.
+`filterOperators` (2.22.0 ～) limits the conditions the search bar offers for a column, e.g. `["eq", "neq"]` for a code that is never searched by part. The names are those of `TFilterOperator` (`eq`, `neq`, `like`, `not_like`, `gt`, `gte`, `lt`, `lte`, `is_null`, `is_not_null`, `in`, `not_in`); select columns use `in` / `not_in` for "is" / "is not" (one or more values, with checkboxes); a select column that allows `eq` or `neq` but not `in` / `not_in` takes exactly one value, with radio buttons (2.23.0 ～), for an API that accepts one value per field. An empty list keeps the column out of the search bar, like `disableFilter`.
 
 ##### columnSelector
 
