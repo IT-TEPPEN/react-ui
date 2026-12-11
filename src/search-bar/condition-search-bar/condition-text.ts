@@ -2,7 +2,7 @@ import type { TMessages } from "../../table/locale/messages";
 import { Condition } from "./condition-input-management/type";
 
 /** The values of a condition as shown to the user (labels of options). */
-export function conditionValues(
+function conditionValues(
   condition: Condition,
   messages: TMessages
 ): string[] {

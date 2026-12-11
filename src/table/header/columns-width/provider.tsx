@@ -102,7 +102,7 @@ export function ColumnsWidthStyle(props: {
 }
 
 /** Width of the checkbox column (w-8). */
-export const CHECKBOX_COLUMN_WIDTH = 32;
+const CHECKBOX_COLUMN_WIDTH = 32;
 /** Width of the open / close column (renderRowDetail). */
 export const EXPANDER_COLUMN_WIDTH = 32;
 

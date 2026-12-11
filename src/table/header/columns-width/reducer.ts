@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer } from "react";
 import { TColumnWidth, TColumnsWidthHook, TColumnsWidthReducer } from "./type";
 import { DEFAULT_COL_WIDTH, DEFAULT_MIN_COL_WIDTH } from "../../constant";
 
-export const columnsWidthReducer: TColumnsWidthReducer = (state, action) => {
+const columnsWidthReducer: TColumnsWidthReducer = (state, action) => {
   switch (action.type) {
     case "set":
       if (state.overrides[action.payload.key] === action.payload.colWidth) {

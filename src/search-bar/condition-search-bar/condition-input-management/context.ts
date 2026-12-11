@@ -33,10 +33,3 @@ export function useConditionInputAction() {
 
   return context;
 }
-
-export function useConditionInput() {
-  return {
-    state: useConditionInputState(),
-    actions: useConditionInputAction(),
-  };
-}

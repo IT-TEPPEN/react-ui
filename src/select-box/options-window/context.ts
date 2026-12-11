@@ -10,7 +10,7 @@ export const OptionsWindowStateContext =
 export const OptionsWindowActionContext =
   createContext<TOptionsWindowActionContext | null>(null);
 
-export const useOptionsWindowState = () => {
+const useOptionsWindowState = () => {
   const optionsState = useContext(OptionsWindowStateContext);
 
   if (optionsState === null) {

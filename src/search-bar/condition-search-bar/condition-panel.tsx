@@ -28,7 +28,7 @@ const ORDER: Record<string, string[]> = {
 };
 
 /** The conditions offered for a column, in the order shown. */
-export function panelOperators(target: Target): TOperator[] {
+function panelOperators(target: Target): TOperator[] {
   // Select columns take one or more values: "is" / "is not" are in / not in.
   const operators = usableOperatorsFor(target).filter(
     (o) => o.key !== "select:eq" && o.key !== "select:neq"
