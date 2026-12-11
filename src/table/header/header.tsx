@@ -38,6 +38,8 @@ interface IPropsTableHeader<T extends DataRecord> {
    * Enter). By default, when some column can be filtered.
    */
   keywordSearch?: boolean;
+  /** false hides the "match all ⇄ match any" switch (filterModes). */
+  canChangeFilterMode?: boolean;
   /** At the left / right end of the band with the search bar. */
   toolbarStart?: React.ReactNode;
   toolbarEnd?: React.ReactNode;
@@ -172,7 +174,9 @@ export function TableHeader<T extends DataRecord>(props: IPropsTableHeader<T>) {
                 conditions={conditions}
                 onChangeCondition={onChangeCondition}
                 mode={mode}
-                onChangeMode={setMode}
+                onChangeMode={
+                  props.canChangeFilterMode === false ? undefined : setMode
+                }
                 size="small"
               />
             </div>

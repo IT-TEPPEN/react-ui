@@ -26,6 +26,8 @@ interface SearcchBarProps {
   /** How conditions are combined. The switch is shown with 2+ conditions. */
   mode?: "and" | "or";
   onChangeMode?: (mode: "and" | "or") => void;
+  /** Whether a typed word can be searched for in every column. */
+  keywordSearch?: boolean;
 }
 
 interface ConditionSearchBarProps extends SearcchBarProps {
@@ -49,6 +51,7 @@ export const ConditionSearchBar = memo(function CS(
             conditions={props.conditions}
             mode={props.mode}
             onChangeMode={props.onChangeMode}
+            keywordSearch={props.targets.some((t) => t.key === "*")}
           />
         </ConditionInputProvider>
       </IdGeneratorProvider>
@@ -250,7 +253,9 @@ export function SearchBar(props: SearcchBarProps) {
           placeholder={
             conditions.length > 0
               ? messages.search.placeholderMore
-              : messages.search.placeholder
+              : props.keywordSearch === false
+                ? messages.search.placeholderColumns
+                : messages.search.placeholder
           }
         />
       </div>

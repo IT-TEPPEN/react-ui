@@ -24,6 +24,8 @@ export type TMessages = {
     /** Placeholder of the search box, without / with conditions. */
     placeholder: string;
     placeholderMore: string;
+    /** When no word can be searched for (only columns can be chosen). */
+    placeholderColumns: string;
     /** First option while typing a word: search every column for it. */
     searchEverywhere: (text: string) => string;
     /** Title of the panel for the all-columns search. */
@@ -176,6 +178,7 @@ const ja: TMessages = {
   search: {
     placeholder: "言葉で探す、または列を選ぶ",
     placeholderMore: "条件を追加",
+    placeholderColumns: "列を選んで絞り込む",
     searchEverywhere: (text) => `「${text}」をすべての列から探す`,
     everywhereTitle: "すべての列から探す",
     matchAll: "すべて満たす",
@@ -337,6 +340,7 @@ const en: TMessages = {
   search: {
     placeholder: "Search, or choose a column",
     placeholderMore: "Add a condition",
+    placeholderColumns: "Choose a column to filter by",
     searchEverywhere: (text) => `Search all columns for "${text}"`,
     everywhereTitle: "Search all columns",
     matchAll: "Match all",

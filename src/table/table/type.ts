@@ -368,6 +368,13 @@ export type TPropsTable<T extends DataRecord> = {
    */
   sortable?: boolean;
   /**
+   * How conditions in the search bar may be combined. With one mode, e.g.
+   * ["and"] for an API that only does AND, the conditions are always
+   * combined that way and the "match all ⇄ match any" switch is not shown.
+   * By default both can be chosen.
+   */
+  filterModes?: ("and" | "or")[];
+  /**
    * false shows every row and no page navigation (the rows shown, page
    * numbers, rows per page). "auto" hides the navigation while the rows fit
    * in one page, with the count in use and with every choice of

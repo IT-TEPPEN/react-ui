@@ -294,7 +294,7 @@ Emptying several cells (Delete / Backspace) and filling down (Ctrl+D) change man
 
 #### Arguments
 
-The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `sortable`, `columnSelector`, `editableHint`, `renderRowDetail`, `hasRowDetail`, `expandedRowIds`, `onExpandedChange`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
+The table component accepts the arguments `id`, `rows`, `cols`, `initialCondition`, `onClickRow`, `onUpdateRow`, `onPasteError`, `onConditionChange`, `errorHandler`, `locale`, `loading`, `noDataMessage`, `rowCountPerPageOptions`, `pagination`, `paginationPosition`, `searchBar`, `toolbarStart`, `toolbarEnd`, `sortable`, `filterModes`, `columnSelector`, `editableHint`, `renderRowDetail`, `hasRowDetail`, `expandedRowIds`, `onExpandedChange`, `className`, `style`, `applyRowFormatting`, `checkbox`, `conditionalFormattings`, `maxHeight` and `maxWidth`. Details for each argument are described below.
 
 All of these types are exported from the package, e.g. `import type { TTableColumn, TPropsTable } from "@teppen/react-ui";`.
 
@@ -555,6 +555,8 @@ With `renderRowDetail`, the second argument opens the row's details on a click o
 
 `toggle` does nothing for a row without details (`hasRowDetail`) or without `renderRowDetail`.
 
+Only the space around the text calls `onClickRow`: clicking the text selects the cell, as above. When the text fills the cells (narrow columns, long values), little of the row is left to click, so do not rely on it to open the details: the open / close button at the left edge always works, and a click on the row is a shortcut.
+
 ##### onUpdateRow
 
 In `onUpdateRow`, You can define the behavior when you paste data from Excel or spreadsheets into a table. This is optional.
@@ -660,6 +662,16 @@ When the page changes (‹ ›, a page number, the rows-per-page select, or a fi
 ```tsx
 <Table rows={logs} cols={cols} sortable={false} initialCondition={{ sort: { key: "at", asc: false } }} />
 ```
+
+##### filterModes
+
+`filterModes` (2.23.0 ～) limits how the conditions in the search bar are combined. By default both "match all" (AND) and "match any" (OR) can be chosen with a switch. With one mode, the conditions are always combined that way and the switch is not shown, e.g. for an API that only does AND:
+
+```tsx
+<ServerSideTable rows={logs} cols={cols} onQueryChange={load} filterModes={["and"]} />
+```
+
+It is stronger than `initialCondition.filterMode`: with `filterModes={["and"]}`, a saved `filterMode: "or"` is read as `"and"`.
 
 ##### filterOperators (column)
 
@@ -935,12 +947,12 @@ How it differs from `Table`:
 - `onQueryChange(query)` is called when the table first renders and whenever the user changes the filters or the sort; not when rows, column widths or hidden columns change, so loading rows does not ask for rows again. `query` is `{ filters, filterMode, sorts }`, with filters in the same form as in `Table` (`TFilter`: `key`, `operator`, `value`); convert them to the parameters of your API. After a new query the table goes back to its first row.
 - Responses can arrive out of order when the user changes the conditions quickly. Keep only the response for the latest query, as in the example (or cancel the older request with an `AbortController`).
 - Columns can be sorted only with `sortable: true`, and appear in the search bar only with `filterOperators`, which also limits the conditions offered (see [filterOperators](#filteroperators-column)). Only the server knows what it can do, so nothing is offered unless the column says so. With nothing to search by, there is no search bar.
-- `keywordSearch` lets the user type a word and press Enter to search every column: a filter `{ key: "*", operator: "like", value }`.
+- `keywordSearch` lets the user type a word and press Enter to search every column: a filter `{ key: "*", operator: "like", value }`. Without it, the search bar's hint reads "列を選んで絞り込む" / "Choose a column to filter by" (2.23.0 ～), so nobody types a word and waits.
 - `hasMore` shows "さらに読み込む" / "Load more" under the rows; `onLoadMore` is called when it is pressed. Add the new rows after the loaded ones. While `loadingMore` is set, the button waits and the rows stay as they are. The new rows come after the loaded ones, so the place being read and the open row details do not move.
 - `loading` works as in `Table`: "読み込み中…" with no rows, a light veil over the rows while they are loaded again.
 - With no rows, "条件に一致するデータがありません" is shown when there are conditions, otherwise `noDataMessage`.
 - `initialCondition` takes `filters`, `filterMode`, `sorts`, `columnWidths` and `hiddenColumns`. `onConditionChange` reports the same, whenever one changes, to save the view; fetch with `onQueryChange`.
-- The arguments shared with `Table` work the same: `id`, `onClickRow`, `onUpdateRow`, `onPasteError`, `errorHandler`, `locale`, `noDataMessage`, `toolbarStart`, `toolbarEnd`, `columnSelector`, `editableHint`, `renderRowDetail` and the other row-detail arguments, `className`, `style`, `applyRowFormatting`, `checkbox` (without `selectAll`), `conditionalFormattings`, `maxHeight` and `maxWidth`. Arguments about pages (`pagination`, `paginationPosition`, `rowCountPerPageOptions`) and `searchBar` / `sortable` are not available.
+- The arguments shared with `Table` work the same: `id`, `onClickRow`, `onUpdateRow`, `onPasteError`, `errorHandler`, `locale`, `noDataMessage`, `toolbarStart`, `toolbarEnd`, `filterModes`, `columnSelector`, `editableHint`, `renderRowDetail` and the other row-detail arguments, `className`, `style`, `applyRowFormatting`, `checkbox` (without `selectAll`), `conditionalFormattings`, `maxHeight` and `maxWidth`. Arguments about pages (`pagination`, `paginationPosition`, `rowCountPerPageOptions`) and `searchBar` / `sortable` are not available.
 - The part under the rows is marked `data-teppen-part="load-more"`.
 
 ### FileUploader Component
