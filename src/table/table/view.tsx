@@ -49,6 +49,7 @@ export type TTableViewProps<T extends DataRecord> = Pick<
   | "applyRowFormatting"
   | "checkbox"
   | "conditionalFormattings"
+  | "filterModes"
 > & {
   /** The columns shown (cols are every column, for the search bar). */
   visibleCols: TTableColumn<T>[];
@@ -159,6 +160,7 @@ export function TableView<T extends DataRecord>(props: TTableViewProps<T>) {
           pageStepper={props.pageStepper}
           searchBar={props.searchBar}
           keywordSearch={props.keywordSearch}
+          canChangeFilterMode={(props.filterModes?.length ?? 2) !== 1}
           toolbarStart={props.toolbarStart}
           toolbarEnd={props.toolbarEnd}
           editableMark={props.editableHint?.header !== false}

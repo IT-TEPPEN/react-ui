@@ -42,6 +42,7 @@ export type TTableProvidersProps<T extends DataRecord> = Pick<
   | "onUpdateRow"
   | "onPasteError"
   | "deprecatedOptions"
+  | "filterModes"
 > & {
   /** For the pages: how many rows there are, per page and the first page. */
   paging: {
@@ -141,7 +142,11 @@ export function TableProviders<T extends DataRecord>(
       (c) => (
         <FilterProvider
           initialConditions={initialFilters}
-          initialMode={props.initialCondition?.filterMode}
+          initialMode={
+            props.filterModes?.length === 1
+              ? props.filterModes[0]
+              : props.initialCondition?.filterMode
+          }
         >
           {c}
         </FilterProvider>
