@@ -15,7 +15,7 @@ import { Editor } from "../edit/ui/editor";
 import { EditFeedback, EditableCellHint } from "../edit/feedback";
 import { TestRange, useRangeActionContext } from "../range/provider";
 import { useTableIdGenerator } from "../id";
-import { TableHeader, TableHeaderElement } from "../header/header-v2";
+import { TableHeader, TableHeaderElement } from "../header/header";
 import { ColumnsWidthStyle } from "../header";
 import { Frame } from "../frame";
 import { useGenerateSortButton } from "./component-provider/provider";
