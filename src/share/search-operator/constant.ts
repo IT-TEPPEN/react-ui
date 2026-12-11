@@ -179,7 +179,6 @@ export const KEYWORD_TARGET_KEY = "*";
 export type T_DEFAULT_SEARCH_OPERATOR =
   (typeof DEFAULT_SEARCH_OPERATOR)[number];
 
-export type T_SEARCH_INPUT_TYPE = T_DEFAULT_SEARCH_OPERATOR["inputType"];
 
 /**
  * Operators that can be used for a target: those of its type, limited to

@@ -41,10 +41,3 @@ export function useTablePropertyStateContext() {
 export function useTablePropertyActionContext() {
   return useContext(TablePropertyActionContext);
 }
-
-export function useTablePropertyContext() {
-  return {
-    ...useTablePropertyStateContext(),
-    ...useTablePropertyActionContext(),
-  };
-}
