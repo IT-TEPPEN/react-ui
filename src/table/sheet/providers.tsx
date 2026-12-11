@@ -13,7 +13,7 @@ import {
   generateValidateFunction,
   TErrorValidation,
   TValidateFunction,
-} from "../libs/generate-validate-function";
+} from "../lib/generate-validate-function";
 
 type TValidates = { [key: string]: TValidateFunction };
 import { useMessages } from "../locale/provider";

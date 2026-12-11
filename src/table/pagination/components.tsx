@@ -8,7 +8,7 @@ import { pageItems } from "./page-items";
 const NAV_BUTTON =
   "inline-flex items-center justify-center gap-1 h-8 px-2 rounded text-sm cursor-pointer hover:bg-[color:var(--teppen-table-hover,#f3f4f6)] disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent";
 
-export function Pagenation() {
+export function Pagination() {
   const { enable, current, pageCount, jump, prev, next } = usePageContext();
   const messages = useMessages();
 

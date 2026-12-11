@@ -1,6 +1,6 @@
 import { MESSAGES, TMessages } from "../locale/messages";
 import { DataObject, DataRecord, TTableColumn } from "../table/type";
-import { TValidateFunction } from "../libs/generate-validate-function";
+import { TValidateFunction } from "../lib/generate-validate-function";
 
 type TRow = DataObject<DataRecord>;
 

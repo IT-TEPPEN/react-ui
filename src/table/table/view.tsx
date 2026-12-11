@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment, ReactNode, useEffect, useMemo, useRef } from "react";
-import { TableHeaderElement } from "../header/header";
 import {
   DataObject,
   DataRecord,
@@ -11,12 +10,12 @@ import {
 } from "./type";
 import { KeyCatcher } from "../operation/components/key-catcher";
 import { Row } from "../sheet/components";
-import { generateFormattingString } from "../libs/conditional-formatting";
+import { generateFormattingString } from "../lib/conditional-formatting";
 import { Editor } from "../edit/ui/editor";
 import { EditFeedback, EditableCellHint } from "../edit/feedback";
 import { TestRange, useRangeActionContext } from "../range/provider";
 import { useTableIdGenerator } from "../id";
-import { TableHeader } from "../header/header-v2";
+import { TableHeader, TableHeaderElement } from "../header/header-v2";
 import { ColumnsWidthStyle } from "../header";
 import { Frame } from "../frame";
 import { useGenerateSortButton } from "./component-provider/provider";

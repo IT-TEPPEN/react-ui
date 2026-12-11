@@ -2,8 +2,8 @@
 
 import { ReactElement, ReactNode, useMemo, useState } from "react";
 import { DataRecord, TPropsTable, TTableColumn } from "./type";
-import { PagenationProvider } from "../pagenation";
-import { FilterProvider } from "../filter-v2";
+import { PaginationProvider } from "../pagination";
+import { FilterProvider } from "../filter";
 import { SortProvider } from "../sort";
 import { ColumnsProvider } from "../sheet/providers";
 import { CheckboxProvider, CheckboxStatusProvider } from "../checkbox/provider";
@@ -21,7 +21,7 @@ import { ColumnsWidthProvider, ScrollXPositionProvider } from "../header";
 import { ComponentProvider } from "./component-provider";
 import { LocaleProvider } from "../locale/provider";
 import { MESSAGES } from "../locale/messages";
-import { toCondition } from "../filter-v2/public";
+import { toCondition } from "../filter/public";
 import { Condition } from "../../search-bar";
 import { useStableCallback, useStableColumns } from "./stable-columns";
 import {
@@ -150,13 +150,13 @@ export function TableProviders<T extends DataRecord>(
       ),
       (c) => <SortProvider initialSorts={initialSorts}>{c}</SortProvider>,
       (c) => (
-        <PagenationProvider
+        <PaginationProvider
           rowCount={props.paging.rowCount}
           perPage={props.paging.perPage}
           currentPage={props.paging.currentPage}
         >
           {c}
-        </PagenationProvider>
+        </PaginationProvider>
       ),
       // Rows: checkboxes, columns shown
       (c) => <CheckboxProvider checkbox={checkbox}>{c}</CheckboxProvider>,

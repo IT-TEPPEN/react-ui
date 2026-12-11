@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { DataObject, DataRecord, TTableColumn } from "../table/type";
 import { EXPANDER_COLUMN_WIDTH, useColumnsWidthState } from "./columns-width";
-import { useResizeColWidthHook, useScrollXRef } from "./header-v2-hook";
+import { useResizeColWidthHook, useScrollXRef } from "./header-hook";
 import { AllCheckbox } from "../checkbox/components";
 import { ConditionSearchBar } from "../../search-bar";
 import { useTableIdGenerator } from "../id";
-import { useFilter } from "../filter-v2";
+import { useFilter } from "../filter";
 import {
   Target,
   TConditionChangeAction,
@@ -367,3 +367,22 @@ function EditableMark(props: { title?: string }) {
     </span>
   );
 }
+
+/** An empty cell of the row that sets each column's width. */
+type TPropsColumnWidthCell = {
+  keyname: string;
+};
+
+export const TableHeaderElement = memo(function THE(
+  props: TPropsColumnWidthCell
+) {
+  const { getColumnWidth } = useColumnsWidthState();
+  const colWidth = getColumnWidth(props.keyname);
+
+  return (
+    <th
+      className="p-px"
+      style={{ width: colWidth, maxWidth: colWidth, minWidth: colWidth }}
+    ></th>
+  );
+});

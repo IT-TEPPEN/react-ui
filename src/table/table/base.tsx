@@ -5,14 +5,14 @@ import { useClientRows } from "./hook";
 import { DataRecord, TPropsTable, TTableColumn } from "./type";
 import {
   DisplayRange,
-  Pagenation,
+  Pagination,
   PageStepper,
   RowsPerPageSelect,
-} from "../pagenation";
+} from "../pagination";
 import { useTableIdGenerator } from "../id";
-import { useFilterState } from "../filter-v2/context";
-import { useShowFirstRow } from "../pagenation/use-show-first-row";
-import { usePageContext } from "../pagenation/providers";
+import { useFilterState } from "../filter/context";
+import { useShowFirstRow } from "../pagination/use-show-first-row";
+import { usePageContext } from "../pagination/providers";
 import { TableProviders } from "./providers";
 import { TableView } from "./view";
 
@@ -105,7 +105,7 @@ function ClientTable<T extends DataRecord>(
               <DisplayRange />
             )}
             <div className="mt-2">
-              <Pagenation />
+              <Pagination />
             </div>
           </div>
         )

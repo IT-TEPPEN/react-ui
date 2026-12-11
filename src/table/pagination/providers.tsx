@@ -30,7 +30,7 @@ const PageContext = createContext<TPageContext>({
   pageFilter: () => [],
 });
 
-export function PagenationProvider(props: {
+export function PaginationProvider(props: {
   children: React.ReactNode;
   rowCount: number;
   perPage?: number | "all";
